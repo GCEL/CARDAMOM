@@ -103,7 +103,7 @@ module cardamom_io
          ! ID = 4 - DALEC.A1.C1.D2.F2.H2.P1.004
          DATAin%nopools = 7
          DATAin%nofluxes = 51
-         DATAin%nodiags = 24 ! Initial value, will need updating
+         DATAin%nodiags = 21 ! Initial value, will need updating
      else if (DATAin%ID == 5) then
          ! ID = 5 - DALEC.A1.C1.D2.F2.H2.P1.R1.005
          DATAin%nopools = 7
@@ -128,7 +128,7 @@ module cardamom_io
          ! ID = 9 - DALEC.A1.C2.D2.F2.H2.P3.R1.009
          DATAin%nopools = 8
          DATAin%nofluxes = 57
-         DATAin%nodiags = 21 ! Initial value, will need updating
+         DATAin%nodiags = 22 ! Initial value, will need updating
      else if (DATAin%ID == 10) then
          ! ID = 10 - DALEC.A1.C2.D2.F2.H1.P4.R2.010
          DATAin%nopools = 8
@@ -138,7 +138,7 @@ module cardamom_io
          ! ID = 11 - DALEC.A1.C2.D2.F2.H2.P4.R2.011
          DATAin%nopools = 8
          DATAin%nofluxes = 57
-         DATAin%nodiags = 21 ! Initial value, will need updating
+         DATAin%nodiags = 22 ! Initial value, will need updating
      else if (DATAin%ID == 12) then
          ! ID = 12 - DALEC.C4.D1.F2.012
          DATAin%nopools = 3
@@ -198,7 +198,7 @@ module cardamom_io
          ! ID = 23 - DALEC.A1.C2.D2.F2.H2.P7.R2.023
          DATAin%nopools = 8
          DATAin%nofluxes = 57
-         DATAin%nodiags = 23 ! Initial value, will need updating
+         DATAin%nodiags = 24 ! Initial value, will need updating
      else if (DATAin%ID == 24) then
          ! ID = 24 - DALEC.A1.C1.D2.F2.H4.P1.024
          DATAin%nopools = 7
@@ -248,7 +248,7 @@ module cardamom_io
          ! ID = 33 - DALEC.A4.C6.D2.F2.H3.P12.033
          DATAin%nopools = 8
          DATAin%nofluxes = 57
-         DATAin%nodiags = 30       
+         DATAin%nodiags = 31       
      else if (DATAin%ID == 34) then
          ! ID = 34 -
          print*,"Model ID 34 not currently in use"

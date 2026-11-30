@@ -294,18 +294,17 @@ print*,"f"
            ! copy it to MCOUT_list
            !$omp critical
            if (MCOUT_list_tmp(i)%ll >= (0d0 - 10*epsilon(1.0d0))) then
-              success_count = success_count + 1
-              write (*, *) "Found ", success_count, "EDC-compatible starting points"
-              if (success_count <= nchains) then
-                 MCOUT_list(success_count) = MCOUT_list_tmp(i)
-              end if
-              call reset_stats(MCOUT_list_tmp(i), PI%npars)
-              MCO%randparini = .true. ! TODO problem
-              PEDC_prev(i) = -1000d0
-              MCOUT_list_tmp(i)%PARS = DATAin%parpriors(1:PI%npars)
-              counter_local(i) = 0
-              MCO%fixedpars = .false.
-
+               success_count = success_count + 1
+               write (*, *) "Found ", success_count, "EDC-compatible starting points"
+               if (success_count <= nchains) then
+                   MCOUT_list(success_count) = MCOUT_list_tmp(i)
+               end if
+               call reset_stats(MCOUT_list_tmp(i), PI%npars)
+               MCO%randparini = .true. ! TODO problem
+               PEDC_prev(i) = -1000d0
+               MCOUT_list_tmp(i)%PARS = DATAin%parpriors(1:PI%npars)
+               counter_local(i) = 0
+               MCO%fixedpars = .false.
            end if
            !$omp end critical
 

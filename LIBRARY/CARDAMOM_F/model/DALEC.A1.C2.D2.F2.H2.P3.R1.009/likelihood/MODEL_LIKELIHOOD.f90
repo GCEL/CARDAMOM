@@ -584,10 +584,17 @@ module model_likelihood_module
         EDC2 = 0d0 ; EDCD%PASSFAIL(22) = 0
     end if
 
+!    ! The mean annual carbon stock change for soils+wood litter is unlikely to be >500 gC/m2/yr
+!    ! an informed guess. The combination of woodlitter and soil is for consistency with DALEC4 assumption that som contains wood litter.
+!    if ((EDC2 == 1 .or. DIAG == 1) .and. &
+!         abs(((M_POOLS(nodays,7)+M_POOLS(nodays,6))-(M_POOLS(1,7)+M_POOLS(1,6)))/dble(DATAin%nos_years)) > 500d0) then
+!        EDC2 = 0d0 ; EDCD%PASSFAIL(23) = 0
+!    end if
     ! The mean annual carbon stock change for soils+wood litter is unlikely to be >500 gC/m2/yr
-    ! an informed guess. The combination of woodlitter and soil is for consistency with DALEC4 assumption that som contains wood litter.
+    ! an informed guess. 
+    ! A crude AI based scrape of literature would suggest a possible prior or 0 +/- SD 2.5 MgC/ha/yr
     if ((EDC2 == 1 .or. DIAG == 1) .and. &
-         abs(((M_POOLS(nodays,7)+M_POOLS(nodays,6))-(M_POOLS(1,7)+M_POOLS(1,6)))/dble(DATAin%nos_years)) > 500d0) then
+         abs(((M_POOLS(nodays,6))-(M_POOLS(1,6)))/dble(DATAin%nos_years)) > 500d0) then
         EDC2 = 0d0 ; EDCD%PASSFAIL(23) = 0
     end if
 
@@ -623,6 +630,12 @@ module model_likelihood_module
 
     if (EDC2 == 1 .or. DIAG == 1) then
 
+         !! 
+         ! NOTES: 
+         ! 1) When dealing with known aggregadin forest sites comment out fine root, and dead organic matter pools
+         ! 2) 
+         !!
+
 !        ! Living pools
 !        do n = 1, 3
 !           ! Restrict mean rates of increase
@@ -646,16 +659,16 @@ module model_likelihood_module
 !            EDC2 = 0d0 ; EDCD%PASSFAIL(40+n-1) = 0
 !        end if
         ! Fine root pool, note that in CDEA EDCs Fin has already been multiplied by time step
-        n = 3
+!        n = 3
 !        ! Restrict mean rates of increase
 !        if (abs(log(Fin(n)/Fout(n))) > EQF2) then
 !            EDC2 = 0d0 ; EDCD%PASSFAIL(30+n-1) = 0
 !        end if
-        ! Restrict rates from deviating unrealistically from the mean
-        if ( abs( abs(log(Fin_yr1(n)/Fout_yr1(n))) - &
-                  abs(log(Fin(n)/Fout(n))) ) > C_etol ) then
-            EDC2 = 0d0 ; EDCD%PASSFAIL(40+n-1) = 0
-        end if
+!        ! Restrict rates from deviating unrealistically from the mean
+!        if ( abs( abs(log(Fin_yr1(n)/Fout_yr1(n))) - &
+!                  abs(log(Fin(n)/Fout(n))) ) > C_etol ) then
+!            EDC2 = 0d0 ; EDCD%PASSFAIL(40+n-1) = 0
+!        end if
 !        ! Wood pool hack, note that in CDEA EDCs Fin has already been multiplied by time step
 !        n = 4
 !        if (abs(log(Fin(n)/Fout(n))) > EQF2) then
@@ -722,7 +735,7 @@ module model_likelihood_module
         ! Claude facilitated literature review suggests that a plausible maximum wood steady state is ~500 MgC/ha (50000 gC/m2).
         ! This is based on a trawl of site level estimates rather than remote sensing map based. 
         ! Literature trawl would suggest 350 MgC/ha is a more reasonable upper bound.
-        if (SSwood > 50000d0) then
+        if (SSwood > 35000d0) then
             EDC2 = 0d0 ; EDCD%PASSFAIL(53) = 0
         end if        
 
@@ -801,6 +814,17 @@ module model_likelihood_module
         endif        
     endif ! EDC2 == 1 .or. DIAG == 1    
 
+    ! If we assume there is a target water supply per unit leaf area, we should also
+    ! assume that this target should be exceeded at some point that is not the initial time step.
+    ! DIAGS(:,22) = total water supply to canopy (mmolH2O/m2/s), DIAGS(:,1) - lai (m2/m2)
+    ! pars(43) = the supply target
+    if (EDC2 == 1 .or. DIAG == 1) then      
+        tmp = maxval(M_DIAGS((steps_per_year+1):nodays,22)/M_DIAGS((steps_per_year+1):nodays,1))
+        if (tmp < pars(43)) then
+            EDC2 = 0d0 ; EDCD%PASSFAIL(60) = 0
+        endif        
+    endif ! EDC2 == 1 .or. DIAG == 1    
+
     !
     ! EDCs done, below are additional fault detection conditions
     !
@@ -814,7 +838,7 @@ module model_likelihood_module
           if (minval(M_POOLS(1:nodays,n)) < 0d0 .or. &
               maxval(abs(M_POOLS(1:nodays,n))) == abs(log(infi)) .or. &
               minval(M_POOLS(1:nodays,n)) /= minval(M_POOLS(1:nodays,n))) then
-              EDC2 = 0d0 ; EDCD%PASSFAIL(60+n) = 0
+              EDC2 = 0d0 ; EDCD%PASSFAIL(70+n) = 0
           endif
        end do
 

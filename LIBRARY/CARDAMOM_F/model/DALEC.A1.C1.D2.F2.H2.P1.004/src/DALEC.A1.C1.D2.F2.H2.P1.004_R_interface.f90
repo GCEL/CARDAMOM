@@ -198,6 +198,10 @@ subroutine rdalec4(output_dim,MTT_dim,SS_dim &
      ! Canopy aerodynamic diagnostics
      out_var1(i,1:nodays,64) = DIAGS(1:nodays,14)          ! Canopy area scaling as a function of light
      out_var1(i,1:nodays,65) = DIAGS(1:nodays,15)          ! Canopy area scaling as a function of wind
+     ! Further root hydrology
+     out_var1(i,1:nodays,66) = DIAGS(1:nodays,11)          ! Root distribution weighted - Soil Water Potential (MPa)
+     out_var1(i,1:nodays,67) = DIAGS(1:nodays,12)          ! Effective hydraulic resistance MPa.s.m2.mmol-1 H20
+     out_var1(i,1:nodays,68) = DIAGS(1:nodays,21)          ! Potential water flow from roots (mmolH2O/m2/s)
 
      !
      ! Calculate long-term mean of out_var1

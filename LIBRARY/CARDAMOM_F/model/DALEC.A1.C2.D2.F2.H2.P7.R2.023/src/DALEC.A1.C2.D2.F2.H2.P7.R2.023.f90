@@ -727,10 +727,11 @@ module CARBON_MODEL_MOD
        mV%root_biomass = mV%fine_root_biomass + max(min_root,POOLS(n,4)*pars(25)*2d0)
        call calculate_Rtot(mV)
        ! Pass root~water~soil variables to output variable
-       DIAGS(n,8) = mV%root_reach ! Rooting depth (m)
-       DIAGS(n,10) = mV%wSWP      ! Soil water potential weighted by supply of water
-       DIAGS(n,11) = mV%rSWP      ! Soil water potential weighted by access water
-       DIAGS(n,12) = mV%Reff      ! Effective hydraulic resistance MPa.s.m2.mmol-1 H20
+       DIAGS(n,8) = mV%root_reach        ! Rooting depth (m)
+       DIAGS(n,10) = mV%wSWP             ! Soil water potential weighted by supply of water
+       DIAGS(n,11) = mV%rSWP             ! Soil water potential weighted by access water
+       DIAGS(n,12) = mV%Reff             ! Effective hydraulic resistance MPa.s.m2.mmol-1 H20
+       DIAGS(n,24) = mV%total_water_flux ! Total hydraulic flow from roots (mmolH2O.m-2.s-1)
 
        ! calculate radiation absorption and estimate stomatal conductance
        call calculate_stomatal_conductance(mV)
@@ -806,7 +807,7 @@ module CARBON_MODEL_MOD
        ! Accumulate this time steps labile C (gC.m-2.day-1), less demand we are already committed to
        available_labile = POOLS(n,1) + ((FLUXES(n,5)-FLUXES(n,4)) * mV%days_per_step)
        ! Do plant allocation
-       call plant_canopy_phenology(nodays, n, mV%days_per_step,                                  & ! Timing
+       call plant_canopy_phenology(nodays, n, mV%days_per_step,                           & ! Timing
                                    pars(36), pars(34), pars(35), pars(37),                & ! CGI parameters
                                    pars(46), pars(47),                                    & !
                                    pars(38), pars(39), pars(44),                          & ! 
@@ -823,9 +824,9 @@ module CARBON_MODEL_MOD
        !
 
        ! total wood litter production
-       FLUXES(n,11) = POOLS(n,4)*(1d0-(1d0-pars(6))**mV%days_per_step)/mV%days_per_step
+       FLUXES(n,11) = POOLS(n,4)*(1d0-(1d0-pars(6))**mV%days_per_step)*mV%deltat_1(n)
        ! total root litter production
-       FLUXES(n,12) = POOLS(n,3)*(1d0-(1d0-pars(7))**mV%days_per_step)/mV%days_per_step
+       FLUXES(n,12) = POOLS(n,3)*(1d0-(1d0-pars(7))**mV%days_per_step)*mV%deltat_1(n)
 
        !
        ! those with temperature AND time dependancies
@@ -837,9 +838,9 @@ module CARBON_MODEL_MOD
        ! respiration heterotrophic litter ; decomposition of litter to som
        FLUXES(n,13) = tmp * (1d0-pars(1)) ; FLUXES(n,15) = tmp * pars(1)
        ! respiration heterotrophic som
-       FLUXES(n,14) = POOLS(n,6)*(1d0-(1d0-FLUXES(n,2)*pars(9))**mV%days_per_step)/mV%days_per_step
+       FLUXES(n,14) = POOLS(n,6)*(1d0-(1d0-FLUXES(n,2)*pars(9))**mV%days_per_step)*mV%deltat_1(n)
        ! turnover of wood litter (mineralisation + decompostion)
-       tmp = POOLS(n,8)*(1d0-(1d0-FLUXES(n,2)*pars(16))**mV%days_per_step)*mV%deltat_1(n)
+       tmp = POOLS(n,7)*(1d0-(1d0-FLUXES(n,2)*pars(16))**mV%days_per_step)*mV%deltat_1(n)
        ! Partition litter turnover between mineralisation and decomposition
        ! respiration heterotrophic litwood ; decomposition of litwood to som
        FLUXES(n,30) = tmp * (1d0-pars(1)) ; FLUXES(n,31) = tmp * pars(1)
@@ -863,7 +864,7 @@ module CARBON_MODEL_MOD
        !
 
        ! labile pool
-       POOLS(n+1,1) = POOLS(n,1) + (FLUXES(n,5)-FLUXES(n,8)-FLUXES(n,55))*mV%days_per_step
+       POOLS(n+1,1) = max(0d0, POOLS(n,1) + (FLUXES(n,5)-FLUXES(n,8)-FLUXES(n,55))*mV%days_per_step)
        ! foliar pool
        POOLS(n+1,2) = POOLS(n,2) + (FLUXES(n,8)-FLUXES(n,10))*mV%days_per_step
        ! root pool
@@ -1289,7 +1290,7 @@ module CARBON_MODEL_MOD
             ! Intrinsic WUE optimisation
             ! Check that the water restricted water range brackets the root solution for the bisection
             iWUE_upper = find_gs_iWUE(mV%potential_conductance, mV) !; iWUE_lower = find_gs_iWUE(min_gs)
-            if ( iWUE_upper * find_gs_iWUE(min_gs, mV) > 0d0 ) then
+            if ( iWUE_upper * find_gs_iWUE(min_gs, mV) > 0d0 .and. mV%potential_conductance > mV%minimum_conductance ) then
                 ! Then both proposals indicate that photosynthesis
                 ! would be increased by greater opening of the stomata
                 ! and is therefore water is limiting!
@@ -2552,8 +2553,8 @@ module CARBON_MODEL_MOD
        !!!!!!!!!!
 
        ! Estimate drythick for the current step
-       !drythick = max(min_drythick, top_soil_depth * max(0d0,(1d0 - (soil_waterfrac(1) / field_capacity(1)))))
-       mV%drythick = max(min_drythick, top_soil_depth * max(0d0,(1d0 - (mV%soil_waterfrac(1) / mV%porosity(1)))))
+       mV%drythick = max(min_drythick, top_soil_depth * max(0d0,(1d0 - (mV%soil_waterfrac(1) / mV%field_capacity(1)))))
+       !mV%drythick = max(min_drythick, top_soil_depth * max(0d0,(1d0 - (mV%soil_waterfrac(1) / mV%porosity(1)))))
        ! Soil surface (kgH2O.m-2.day-1)
        call calculate_soil_evaporation(Esoil_local, mV)
 

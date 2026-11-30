@@ -65,7 +65,7 @@ use samplers_shared, only: PARINFO
     type(PARINFO), intent(inout):: PI
     !
 
-    PI%npars = 41
+    PI%npars = 43
     if (.not. allocated(PI%parmin)) allocate(PI%parmin(PI%npars))
     if (.not. allocated(PI%parmax)) allocate(PI%parmax(PI%npars))
 
@@ -201,29 +201,37 @@ use samplers_shared, only: PARINFO
     PI%parmin(41) = 0.25d0
     PI%parmax(41) = 0.75d0
 
+    ! The scaled supply per unit leaf area (x) value at which the allocation function (y) first reaches 0.99. 
+    PI%parmin(42) = 0.5d0
+    PI%parmax(42) = 1.0d0
+
+    ! Target Water supply per leaf area (mmolH2O/m2/s per m2/m2)
+    PI%parmin(43) = 0.5d0
+    PI%parmax(43) = 1.5d0
+
     !
     ! INITIAL VALUES DECLARED HERE
     !
 
     ! C labile
     PI%parmin(18) = 1d0
-    PI%parmax(18) = 2000d0
+    PI%parmax(18) = 1000d0
 
     ! C foliar
     PI%parmin(19) = 1d0
-    PI%parmax(19) = 2000d0
+    PI%parmax(19) = 1000d0
 
     ! C roots
     PI%parmin(20) = 1d0
-    PI%parmax(20) = 2000d0
+    PI%parmax(20) = 1000d0
 
     ! C_wood
     PI%parmin(21) = 1d0
-    PI%parmax(21) = 30000d0
+    PI%parmax(21) = 50000d0
 
     ! C litter
     PI%parmin(22) = 1d0
-    PI%parmax(22) = 2000d0
+    PI%parmax(22) = 1000d0
 
     ! C_som
     PI%parmin(23) = 200d0
@@ -231,7 +239,7 @@ use samplers_shared, only: PARINFO
 
     ! C CWD
     PI%parmin(24) = 1d0
-    PI%parmax(24) = 10000d0
+    PI%parmax(24) = 20000d0
 
     ! Initial soil water fraction
     PI%parmin(40) = 0.05d0

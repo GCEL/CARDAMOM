@@ -590,7 +590,7 @@ simulate_all<- function (site,PROJECT,model_name,met,pars,lat,pft,parameter_type
       # Tidy up variables
       rm(output,MTT_years,SS_gCm2)
   } else if (model_name == "DALEC.A1.C2.D2.F2.H2.P4.R2.011") {
-      output_dim = 77 ; MTT_dim = 7 ; SS_dim = 7
+      output_dim = 80 ; MTT_dim = 7 ; SS_dim = 7
       dyn.load(paste(PROJECT$exepath,"/dalec.so", sep=""))
       tmp=.Fortran( "rdalec11",output_dim=as.integer(output_dim)
                              ,MTT_dim=as.integer(MTT_dim),SS_dim = as.integer(SS_dim)
@@ -857,6 +857,16 @@ simulate_all<- function (site,PROJECT,model_name,met,pars,lat,pft,parameter_type
                       ncce_grow_gCgC = output[,,77],
                       mean_ncce_grow_gCgC = output_mean[,77],
                       mean_annual_ncce_grow_gCgC = output_annual[,,77],     
+                      # Further root hydrology
+                      rSWP_MPa = output[,,78],
+                      mean_rSWP_MPa = output_mean[,78],
+                      mean_annual_rSWP_MPa = output_annual[,,78],      
+                      Rtot_MPasm2mmol = output[,,79],
+                      mean_Rtot_MPasm2mmol = output_mean[,79],
+                      mean_annual_Rtot_MPasm2mmol = output_annual[,,79],     
+                      canopy_water_supply_mmolH2Om2s = output[,,80],
+                      mean_canopy_water_supply_mmolH2Om2s = output_mean[,80],
+                      mean_annual_canopy_water_supply_mmolH2Om2s = output_annual[,,80],     
                       ## Aggregated variables
                       # Mean Transit times
                       MTT_labile_years = MTT_years[,1],
@@ -888,7 +898,7 @@ simulate_all<- function (site,PROJECT,model_name,met,pars,lat,pft,parameter_type
       # Tidy up variables
       rm(output,MTT_years,SS_gCm2)
   } else if (model_name == "DALEC.A1.C2.D2.F2.H2.P7.R2.023") {
-      output_dim = 79 ; MTT_dim = 7 ; SS_dim = 7
+      output_dim = 82 ; MTT_dim = 7 ; SS_dim = 7
       dyn.load(paste(PROJECT$exepath,"/dalec.so", sep=""))
       tmp=.Fortran( "rdalec23",output_dim=as.integer(output_dim)
                               ,MTT_dim=as.integer(MTT_dim),SS_dim = as.integer(SS_dim)
@@ -1161,6 +1171,16 @@ simulate_all<- function (site,PROJECT,model_name,met,pars,lat,pft,parameter_type
                       foliar_loss_limitation = output[,,79],
                       mean_foliar_loss_limitation = output_mean[,79],
                       mean_annual_foliar_loss_limitation = output_annual[,,79],     
+                      # Further root hydrology
+                      rSWP_MPa = output[,,80],
+                      mean_rSWP_MPa = output_mean[,80],
+                      mean_annual_rSWP_MPa = output_annual[,,80],     
+                      Rtot_MPasm2mmol = output[,,81],
+                      mean_Rtot_MPasm2mmol = output_mean[,81],
+                      mean_annual_Rtot_MPasm2mmol = output_annual[,,81],     
+                      canopy_water_supply_mmolH2Om2s = output[,,82],
+                      mean_canopy_water_supply_mmolH2Om2s = output_mean[,82],
+                      mean_annual_canopy_water_supply_mmolH2Om2s = output_annual[,,82],   
                       ## Aggregated variables
                       # Mean Transit times
                       MTT_labile_years = MTT_years[,1],
@@ -2089,7 +2109,7 @@ simulate_all<- function (site,PROJECT,model_name,met,pars,lat,pft,parameter_type
       # Tidy up variables
       rm(output,MTT_years,SS_gCm2)
   } else if (model_name == "DALEC.A1.C2.D2.F2.H2.P3.R1.009") {
-      output_dim = 77 ; MTT_dim = 7 ; SS_dim = 7
+      output_dim = 80 ; MTT_dim = 7 ; SS_dim = 7
       dyn.load(paste(PROJECT$exepath,"/dalec.so", sep=""))
       tmp=.Fortran( "rdalec9",output_dim=as.integer(output_dim)
                              ,MTT_dim=as.integer(MTT_dim),SS_dim = as.integer(SS_dim)
@@ -2356,6 +2376,16 @@ simulate_all<- function (site,PROJECT,model_name,met,pars,lat,pft,parameter_type
                       gpp_grow_gCgC = output[,,77],
                       mean_gpp_grow_gCgC = output_mean[,77],
                       mean_annual_gpp_grow_gCgC = output_annual[,,77],     
+                      # Further root hydrology
+                      rSWP_MPa = output[,,78],
+                      mean_rSWP_MPa = output_mean[,78],
+                      mean_annual_rSWP_MPa = output_annual[,,78],               
+                      Rtot_MPasm2mmol = output[,,79],
+                      mean_Rtot_MPasm2mmol = output_mean[,79],
+                      mean_annual_Rtot_MPasm2mmol = output_annual[,,79],     
+                      canopy_water_supply_mmolH2Om2s = output[,,80],
+                      mean_canopy_water_supply_mmolH2Om2s = output_mean[,80],
+                      mean_annual_canopy_water_supply_mmolH2Om2s = output_annual[,,80],   
                       ## Aggregated variables
                       # Mean Transit times
                       MTT_labile_years = MTT_years[,1],
@@ -3249,7 +3279,7 @@ simulate_all<- function (site,PROJECT,model_name,met,pars,lat,pft,parameter_type
       # Tidy up variables
       rm(output,MTT_years,SS_gCm2)
   } else if (model_name == "DALEC.A1.C1.D2.F2.H2.P1.004") {
-      output_dim = 65 ; MTT_dim = 6 ; SS_dim = 6
+      output_dim = 68 ; MTT_dim = 6 ; SS_dim = 6
       dyn.load(paste(PROJECT$exepath,"/dalec.so", sep=""))
       tmp=.Fortran( "rdalec4",output_dim=as.integer(output_dim)
                              ,MTT_dim=as.integer(MTT_dim),SS_dim = as.integer(SS_dim)
@@ -3482,6 +3512,16 @@ simulate_all<- function (site,PROJECT,model_name,met,pars,lat,pft,parameter_type
                       canopy_area_scaling_wind = output[,,65],
                       mean_canopy_area_scaling_wind = output_mean[,65],
                       mean_annual_canopy_area_scaling_wind = output_annual[,,65],
+                      # Further root hydrology
+                      rSWP_MPa = output[,,66],
+                      mean_rSWP_MPa = output_mean[,66],
+                      mean_annual_rSWP_MPa = output_annual[,,66],               
+                      Rtot_MPasm2mmol = output[,,67],
+                      mean_Rtot_MPasm2mmol = output_mean[,67],
+                      mean_annual_Rtot_MPasm2mmol = output_annual[,,67],     
+                      canopy_water_supply_mmolH2Om2s = output[,,68],
+                      mean_canopy_water_supply_mmolH2Om2s = output_mean[,68],
+                      mean_annual_canopy_water_supply_mmolH2Om2s = output_annual[,,68],     
                       ## Aggregated variables
                       # Mean Transit times
                       MTT_labile_years = MTT_years[,1],
@@ -4584,7 +4624,7 @@ simulate_all<- function (site,PROJECT,model_name,met,pars,lat,pft,parameter_type
       # Tidy up variables
       rm(output,MTT_years,SS_gCm2)
   } else if (model_name == "DALEC.A4.C6.D2.F2.H3.P12.033") {
-      output_dim = 85 ; MTT_dim = 7 ; SS_dim = 7
+      output_dim = 88 ; MTT_dim = 7 ; SS_dim = 7
       dyn.load(paste(PROJECT$exepath,"/dalec.so", sep=""))
       tmp=.Fortran( "rdalec33",output_dim=as.integer(output_dim)
                               ,MTT_dim=as.integer(MTT_dim),SS_dim = as.integer(SS_dim)
@@ -4872,11 +4912,21 @@ simulate_all<- function (site,PROJECT,model_name,met,pars,lat,pft,parameter_type
                       mean_ncce_loss_gCgC = output_mean[,83],
                       mean_annual_ncce_loss_gCgC = output_annual[,,83],     
                       alloc_auto_gCm2day = output[,,84],
-                      mean_alloc_auto_gCm2day = output_mean[,,84],
+                      mean_alloc_auto_gCm2day = output_mean[,84],
                       mean_annual_alloc_auto_gCm2day = output_annual[,,84],
                       rmain_foliage_gCm2day = output[,,85],
-                      mean_rmain_foliage_gCm2day = output_mean[,,85],
-                      mean_annual_rmain_foliage_gCm2day = output_annual[,,85],                 
+                      mean_rmain_foliage_gCm2day = output_mean[,85],
+                      mean_annual_rmain_foliage_gCm2day = output_annual[,,85],        
+                      # Further root hydrology
+                      rSWP_MPa = output[,,86],
+                      mean_rSWP_MPa = output_mean[,86],
+                      mean_annual_rSWP_MPa = output_annual[,,86],   
+                      Rtot_MPasm2mmol = output[,,87],
+                      mean_Rtot_MPasm2mmol = output_mean[,87],
+                      mean_annual_Rtot_MPasm2mmol = output_annual[,,87],     
+                      canopy_water_supply_mmolH2Om2s = output[,,88],
+                      mean_canopy_water_supply_mmolH2Om2s = output_mean[,88],
+                      mean_annual_canopy_water_supply_mmolH2Om2s = output_annual[,,88],    
                       ## Aggregated variables
                       # Mean Transit times
                       MTT_labile_years = MTT_years[,1],

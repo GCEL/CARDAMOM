@@ -582,7 +582,7 @@ module CARBON_MODEL_MOD
 
     ! Initialise root reach based on initial coarse root biomass
     mV%fine_root_biomass = max(min_root,POOLS(1,3)*2d0)
-    mV%root_biomass = mV%fine_root_biomass + max(min_root,POOLS(1,4)*pars(25)*2d0)
+    mV%root_biomass = max(min_root,POOLS(1,4)*pars(25)*2d0)
     ! calculate soil depth to which roots reach - needed here to set up
     ! layer_thickness correctly!
     mV%root_reach = mV%max_depth * mV%root_biomass / (mV%root_k + mV%root_biomass)
@@ -707,13 +707,14 @@ module CARBON_MODEL_MOD
        ! calculate the minimum soil & root hydraulic resistance based on total
        ! fine root mass ! *2*2 => *RS*C->Bio
        mV%fine_root_biomass = max(min_root,POOLS(n,3)*2d0)
-       mV%root_biomass = mV%fine_root_biomass + max(min_root,POOLS(n,4)*pars(25)*2d0)
+       mV%root_biomass = max(min_root,POOLS(n,4)*pars(25)*2d0)
        call calculate_Rtot(mV)
        ! Pass root~water~soil variables to output variable
-       DIAGS(n,8) = mV%root_reach ! Rooting depth (m)
-       DIAGS(n,10) = mV%wSWP      ! Soil water potential weighted by supply of water
-       DIAGS(n,11) = mV%rSWP      ! Soil water potential weighted by access water
-       DIAGS(n,12) = mV%Reff      ! Effective hydraulic resistance MPa.s.m2.mmol-1 H20
+       DIAGS(n,8)  = mV%root_reach       ! Rooting depth (m)
+       DIAGS(n,10) = mV%wSWP             ! Soil water potential weighted by supply of water
+       DIAGS(n,11) = mV%rSWP             ! Soil water potential weighted by access water
+       DIAGS(n,12) = mV%Reff             ! Effective hydraulic resistance MPa.s.m2.mmol-1 H20
+       DIAGS(n,21) = mV%total_water_flux ! Total hydraulic flow from roots (mmolH2O.m-2.s-1)
 
        ! calculate radiation absorption and estimate stomatal conductance
        call calculate_stomatal_conductance(mV)
@@ -1035,8 +1036,8 @@ module CARBON_MODEL_MOD
     ! photosynthesis (gC.m-2.day-1 -> umolC/m2/s). Scaling from leaf to canopy
     ! scaled assumed to follow integral of light environment.
     mV%metabolic_limited_photosynthesis = gC_to_umol*mV%leaf_canopy_light_scaling*mV%ceff*seconds_per_day_1 &
-                                     * ((mV%leafT - Vc_minT) / ((mV%leafT - Vc_minT) + Vc_coef))         &
-                                     * opt_max_scaling(pn_max_temp,pn_min_temp,pn_opt_temp,pn_kurtosis,mV%leafT)
+                                        * ((mV%leafT - Vc_minT) / ((mV%leafT - Vc_minT) + Vc_coef))         &
+                                        * opt_max_scaling(pn_max_temp,pn_min_temp,pn_opt_temp,pn_kurtosis,mV%leafT)
 
     !
     ! Light limited photosynthesis
@@ -1235,7 +1236,7 @@ module CARBON_MODEL_MOD
             ! Intrinsic WUE optimisation
             ! Check that the water restricted water range brackets the root solution for the bisection
             iWUE_upper = find_gs_iWUE(mV%potential_conductance, mV) !; iWUE_lower = find_gs_iWUE(min_gs)
-            if ( iWUE_upper * find_gs_iWUE(min_gs, mV) > 0d0 ) then
+            if ( iWUE_upper * find_gs_iWUE(min_gs, mV) > 0d0 .and. mV%potential_conductance > mV%minimum_conductance ) then
                 ! Then both proposals indicate that photosynthesis
                 ! would be increased by greater opening of the stomata
                 ! and is therefore water is limiting!
@@ -1536,7 +1537,7 @@ module CARBON_MODEL_MOD
   !
   !------------------------------------------------------------------
   !
-  subroutine calculate_aerodynamic_conductance (mV)
+  subroutine calculate_aerodynamic_conductance(mV)
     use carbon_model_memory
 
     !
@@ -1646,7 +1647,7 @@ module CARBON_MODEL_MOD
   !
   !------------------------------------------------------------------
   !
-  subroutine log_law_decay (mV)
+  subroutine log_law_decay(mV)
     use carbon_model_memory
 
     ! Standard log-law above canopy wind speed (m.s-1) decay under neutral
@@ -1667,7 +1668,7 @@ module CARBON_MODEL_MOD
   !
   !-----------------------------------------------------------------
   !
-  subroutine calculate_field_capacity (mV)
+  subroutine calculate_field_capacity(mV)
     use carbon_model_memory
     use brent_zero, only: zbrent
 
@@ -1936,7 +1937,7 @@ module CARBON_MODEL_MOD
   !
   !-----------------------------------------------------------------
   !
-  subroutine calculate_shortwave_balance (mV)
+  subroutine calculate_shortwave_balance(mV)
     use carbon_model_memory
 
     ! Subroutine estimates the canopy and soil absorbed shortwave radiation
@@ -2096,7 +2097,7 @@ module CARBON_MODEL_MOD
   !
   !-----------------------------------------------------------------
   !
-  subroutine calculate_Rtot (mV)
+  subroutine calculate_Rtot(mV)
     use carbon_model_memory
 
     ! Purpose of this subroutine is to calculate the minimum soil-root hydraulic
@@ -2495,8 +2496,8 @@ module CARBON_MODEL_MOD
        !!!!!!!!!!
 
        ! Estimate drythick for the current step
-       !drythick = max(min_drythick, top_soil_depth * max(0d0,(1d0 - (soil_waterfrac(1) / field_capacity(1)))))
-       mV%drythick = max(min_drythick, top_soil_depth * max(0d0,(1d0 - (mV%soil_waterfrac(1) / mV%porosity(1)))))
+       mV%drythick = max(min_drythick, top_soil_depth * max(0d0,(1d0 - (mV%soil_waterfrac(1) / mV%field_capacity(1)))))
+       !mV%drythick = max(min_drythick, top_soil_depth * max(0d0,(1d0 - (mV%soil_waterfrac(1) / mV%porosity(1)))))
        ! Soil surface (kgH2O.m-2.day-1)
        call calculate_soil_evaporation(Esoil_local, mV)
 
@@ -3091,7 +3092,7 @@ module CARBON_MODEL_MOD
     implicit none
 
     ! arguments
-    double precision, intent(in) :: input_soilwater_frac ! initial soil water status as fraction of field capacity
+    double precision, intent(in) :: input_soilwater_frac 
     type(model_working_variables) :: mV
 
     ! local variables

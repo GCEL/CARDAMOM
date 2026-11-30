@@ -722,10 +722,11 @@ module CARBON_MODEL_MOD
        mV%root_biomass = mV%fine_root_biomass + max(min_root,POOLS(n,4)*pars(25)*2d0)
        call calculate_Rtot(mV)
        ! Pass root~water~soil variables to output variable
-       DIAGS(n,8) = mV%root_reach ! Rooting depth (m)
-       DIAGS(n,10) = mV%wSWP      ! Soil water potential weighted by supply of water
-       DIAGS(n,11) = mV%rSWP      ! Soil water potential weighted by access water
-       DIAGS(n,12) = mV%Reff      ! Effective hydraulic resistance MPa.s.m2.mmol-1 H20
+       DIAGS(n,8) = mV%root_reach        ! Rooting depth (m)
+       DIAGS(n,10) = mV%wSWP             ! Soil water potential weighted by supply of water
+       DIAGS(n,11) = mV%rSWP             ! Soil water potential weighted by access water
+       DIAGS(n,12) = mV%Reff             ! Effective hydraulic resistance MPa.s.m2.mmol-1 H20
+       DIAGS(n,22) = mV%total_water_flux ! Total hydraulic flow from roots (mmolH2O.m-2.s-1)
 
        ! calculate radiation absorption and estimate stomatal conductance
        call calculate_stomatal_conductance(mV)
@@ -1279,7 +1280,7 @@ module CARBON_MODEL_MOD
             ! Intrinsic WUE optimisation
             ! Check that the water restricted water range brackets the root solution for the bisection
             iWUE_upper = find_gs_iWUE(mV%potential_conductance, mV) !; iWUE_lower = find_gs_iWUE(min_gs)
-            if ( iWUE_upper * find_gs_iWUE(min_gs, mV) > 0d0 ) then
+            if ( iWUE_upper * find_gs_iWUE(min_gs, mV) > 0d0 .and. mV%potential_conductance > mV%minimum_conductance ) then
                 ! Then both proposals indicate that photosynthesis
                 ! would be increased by greater opening of the stomata
                 ! and is therefore water is limiting!
@@ -2542,8 +2543,8 @@ module CARBON_MODEL_MOD
        !!!!!!!!!!
 
        ! Estimate drythick for the current step
-       !drythick = max(min_drythick, top_soil_depth * max(0d0,(1d0 - (soil_waterfrac(1) / field_capacity(1)))))
-       mV%drythick = max(min_drythick, top_soil_depth * max(0d0,(1d0 - (mV%soil_waterfrac(1) / mV%porosity(1)))))
+       mV%drythick = max(min_drythick, top_soil_depth * max(0d0,(1d0 - (mV%soil_waterfrac(1) / mV%field_capacity(1)))))
+       !mV%drythick = max(min_drythick, top_soil_depth * max(0d0,(1d0 - (mV%soil_waterfrac(1) / mV%porosity(1)))))
        ! Soil surface (kgH2O.m-2.day-1)
        call calculate_soil_evaporation(Esoil_local, mV)
 

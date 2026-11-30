@@ -70,7 +70,7 @@ use samplers_shared, only: PARINFO
     if (.not. allocated(PI%parmin)) allocate(PI%parmin(PI%npars))
     if (.not. allocated(PI%parmax)) allocate(PI%parmax(PI%npars))
 
-    ! Decomposition efficiency of litter/CWD to som (fraction)
+    ! Decomposition efficiency of litter to som (fraction)
     PI%parmin(1) = 0.25d0
     PI%parmax(1) = 0.75d0
 

@@ -185,6 +185,7 @@ subroutine rdalec23(output_dim,MTT_dim,SS_dim &
      out_var1(i,1:nodays,58) = FLUXES(1:nodays,54)      ! Etrans extracted from 2nd layer (0-1)
      out_var1(i,1:nodays,59) = POOLS(1:nodays,8)        ! Surface water (0-30cm, mm or kgH2O/m2)
      out_var1(i,1:nodays,60) = DIAGS(1:nodays,10)       ! Weighted Soil Water Potential (MPa)
+     !out_var1(i,1:nodays,60) = DIAGS(1:nodays,11)       ! Weighted Soil Water Potential (MPa), by root access
      out_var1(i,1:nodays,61) = DIAGS(1:nodays,2)        ! Snow storage (kgH2O/m2)
      ! Canopy (phenology) properties
      out_var1(i,1:nodays,62) = DIAGS(1:nodays,1)        ! LAI (m2/m2)
@@ -211,6 +212,10 @@ subroutine rdalec23(output_dim,MTT_dim,SS_dim &
      out_var1(i,1:nodays,78) = DIAGS(1:nodays,22) &     ! NCCE (gC/gCleaf/m2/day -> gC/m2/day)     
                              * POOLS(1:nodays,2)        
      out_var1(i,1:nodays,79) = DIAGS(1:nodays,23)       ! CMI (0-1) 
+     ! Further root hydrology
+     out_var1(i,1:nodays,80) = DIAGS(1:nodays,11)          ! Root distribution weighted - Soil Water Potential (MPa)
+     out_var1(i,1:nodays,81) = DIAGS(1:nodays,12)          ! Effective hydraulic resistance MPa.s.m2.mmol-1 H20
+     out_var1(i,1:nodays,82) = DIAGS(1:nodays,24)          ! Potential water flow from roots (mmolH2O/m2/s)
 
      !
      ! Calculate long-term mean of out_var1

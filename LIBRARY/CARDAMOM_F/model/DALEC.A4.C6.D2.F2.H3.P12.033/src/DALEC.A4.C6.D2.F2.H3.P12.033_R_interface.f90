@@ -226,6 +226,10 @@ subroutine rdalec33(output_dim,MTT_dim,SS_dim &
      ! C autotrophic
      out_var1(i,1:nodays,84) = FLUXES(1:nodays,52)         ! GPP to C autotrophic (gC/m2/day)
      out_var1(i,1:nodays,85) = FLUXES(1:nodays,53)         ! Leaf maintenance respiration (gC/m2/day)
+     ! Further root hydrology
+     out_var1(i,1:nodays,86) = DIAGS(1:nodays,11)          ! Root distribution weighted - Soil Water Potential (MPa)
+     out_var1(i,1:nodays,87) = DIAGS(1:nodays,12)          ! Effective hydraulic resistance MPa.s.m2.mmol-1 H20
+     out_var1(i,1:nodays,88) = DIAGS(1:nodays,31)          ! Potential water flow from roots (mmolH2O/m2/s)
 
      !
      ! Calculate long-term mean of out_var1

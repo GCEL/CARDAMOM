@@ -325,9 +325,8 @@ module model_likelihood_module
     if ((EDC1 == 1 .or. DIAG == 1) .and. (pars(36) < pars(35))) then
          EDC1 = 0d0 ; EDCD%PASSFAIL(8) = 0
     end if
-    ! The fully limited soil water potential must be more lower than
+    ! The fully limited soil water potential must be lower than
     ! the fully unlimited soil water potential
-    ! must be lower than the maximum
     if ((EDC1 == 1 .or. DIAG == 1) .and. (pars(39) < pars(38))) then
          EDC1 = 0d0 ; EDCD%PASSFAIL(9) = 0
     end if
@@ -556,8 +555,7 @@ module model_likelihood_module
         end if
     end if ! nos_years > 1
 
-    ! EDC just for DALEC_CDEA_ACM2_BUCKET due to complications linked to
-    ! the empirical phenology but mechanistic hydrology / photosynthesis
+    ! LAI values greater than 10 m2/m2 are unlikely to be realistic
     if ((EDC2 == 1 .or. DIAG == 1) .and. maxval(M_DIAGS(1:nodays,1)) > 10d0 ) then
         EDC2 = 0d0 ; EDCD%PASSFAIL(18) = 0
     end if
@@ -583,11 +581,11 @@ module model_likelihood_module
         end if
     end if
 
-    ! Average growth rates for foliage and fine roots cannot be 5 orders of magnitude different
+    ! Average growth rates for foliage and fine roots cannot be 5 fold different
     if ((EDC2 == 1 .or. DIAG == 1) .and. FT(8) > (5d0*FT(6))) then
         EDC2 = 0d0 ; EDCD%PASSFAIL(22) = 0
     endif
-    ! Average growth rates for foliage and fine roots cannot be 5 orders of magnitude different
+    ! Average growth rates for foliage and fine roots cannot be 5 fold different
     if ((EDC2 == 1 .or. DIAG == 1) .and. (FT(8)*5d0) < FT(6)) then
         EDC2 = 0d0 ; EDCD%PASSFAIL(23) = 0
     endif
@@ -677,7 +675,7 @@ module model_likelihood_module
         SSsom = (SSsom / Fout(6)) * mean_pools(6)
         ! It is reasonable to assume that the steady state for woody litter
         ! should be ~ less than half that of woody biomass...
-        if (SSlitwood / SSwood > 0.40d0  ) then
+        if (SSlitwood / SSwood > 0.40d0 ) then
             EDC2 = 0d0 ; EDCD%PASSFAIL(45) = 0
         end if
         ! ... and less than soil organic matter

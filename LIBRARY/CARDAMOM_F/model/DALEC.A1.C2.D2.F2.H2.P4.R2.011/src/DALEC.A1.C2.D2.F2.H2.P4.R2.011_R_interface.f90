@@ -209,6 +209,10 @@ subroutine rdalec11(output_dim,MTT_dim,SS_dim &
      out_var1(i,1:nodays,75) = DIAGS(1:nodays,19)       ! leafP_limiter (0-1)
      out_var1(i,1:nodays,76) = DIAGS(1:nodays,20)       ! leafV_limiter (0-1)
      out_var1(i,1:nodays,77) = DIAGS(1:nodays,21)       ! NCCE return (gC/gC/m2/day)
+     ! Further root hydrology
+     out_var1(i,1:nodays,78) = DIAGS(1:nodays,11)       ! Root distribution weighted - Soil Water Potential (MPa)
+     out_var1(i,1:nodays,79) = DIAGS(1:nodays,12)       ! Effective hydraulic resistance MPa.s.m2.mmol-1 H20
+     out_var1(i,1:nodays,80) = DIAGS(1:nodays,22)       ! Potential water flow from roots (mmolH2O/m2/s)     
 
      !
      ! Calculate long-term mean of out_var1

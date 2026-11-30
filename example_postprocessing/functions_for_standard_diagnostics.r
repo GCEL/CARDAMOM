@@ -9456,6 +9456,34 @@ plot_clustering<-function() {
     #     } # 
     #} # current cluster
 
+    # Generate maps of the posterior prior reductions across parameters
+
+    # create axis
+    zrange1 = c(0,1)
+    # Combine some well known ecosystem traits with the cluster maps
+    png(file = paste(output_dir,"/",gsub("%","_",PROJECT$name),"_1-posterior:prior.png",sep=""), height = 2500, width = 5000, res = 300)
+    # Set common plotting variables
+    main_lab_cex = 0.8 ; main_lab_padj = +0.25 ; main_lab_adj = 0.5 ; legend_cex = 1.5
+    par(mfrow=c(6,6), mar=c(0.5,0.2,0.9,3.6),omi=c(0.01,0.21,0.01,0.01))
+    for (p in seq(1, dim(posterior_prior)[3])) {
+         tmp = round(mean(1-posterior_prior[,,p], na.rm=TRUE), digits=2)
+         print(paste("=== P = ",p," 1-posterior:prior = ",tmp,"===",sep=""))
+         # Convert to rasters
+         var1 = rast(vals = t(1-posterior_prior[,dim(posterior_prior)[2]:1,p]), ext = ext(cardamom_ext), crs = crs(cardamom_ext), res=res(cardamom_ext))
+         # Crop spatial area and mask analysis domain
+         var1 = crop(var1, landmask) ; var1 = mask(var1, landmask)   
+         # legend position
+         ee = ext(var1) ; e = rep(NA, 4)
+         e[1] = ee[2] + (abs(diff(ee[1:2]))* 0.027) ; e[2] = e[1] + (abs(diff(ee[1:2]))* 0.027)
+         e[3] = ee[3] ; e[4] = ee[4]
+         plot(var1, main="",col = colour_choices_gain, range=zrange1, type="continuous", xaxt = "n", yaxt = "n", mar=NA, bty = "n",
+              cex.lab=2.6, cex.main=2.6, cex.axis = 2, axes = FALSE, pax=list(cex.axis=2.0,hadj=0.1), plg = list(ext=e, cex=legend_cex))
+         ylab.text = eval(bquote(expression("P"*.(p)*" PPR = "*.(round(mean(values(var1),na.rm=TRUE),digits=2))*"")))
+         mtext(ylab.text, side = 3, cex = main_lab_cex, padj = main_lab_padj, adj = main_lab_adj)
+         plot(landmask, add=TRUE, lwd=0.5)
+    } # parameter loop
+    dev.off()
+
     # Return
     return("DONE: plot_clustering")
 
@@ -10294,25 +10322,26 @@ summary_plots<-function() {
     var4 = (grid_output$final_dCtotal_gCm2[,,ci95[2]]-grid_output$final_dCtotal_gCm2[,,ci95[1]])*1e-2*(1/nos_years)
     var5 = (grid_output$final_dCbiomass_gCm2[,,ci95[2]]-grid_output$final_dCbiomass_gCm2[,,ci95[1]])*1e-2*(1/nos_years)
     var6 = (grid_output$final_dCdom_gCm2[,,ci95[2]]-grid_output$final_dCdom_gCm2[,,ci95[1]])*1e-2*(1/nos_years)  
+    neutral_threshold = 0.01 # Neutral threshold 0.01 MgC/ha/yr -> 1 gC/m2/yr, equivalent to Trendy global NBP 0.1 PgC/yr scaled by land area (104 km2) and rounded
     # Update information - what is the proportion of pixels we can assign source / sink / neutral too?
     total_sinkC = which(var1 > 0 & grid_output$final_dCtotal_gCm2[,,ci95[1]] > 0)
     total_sourceC = which(var1 < 0 & grid_output$final_dCtotal_gCm2[,,ci95[2]] < 0)
-    total_neutralC = which(abs(var1) < 0.1 & grid_output$final_dCtotal_gCm2[,,ci95[2]] > 0 & grid_output$final_dCtotal_gCm2[,,ci95[1]] < 0)
+    total_neutralC = which(abs(var1) < neutral_threshold & grid_output$final_dCtotal_gCm2[,,ci95[2]] > 0 & grid_output$final_dCtotal_gCm2[,,ci95[1]] < 0)
     biomass_sinkC = which(var2 > 0 & grid_output$final_dCbiomass_gCm2[,,ci95[1]] > 0)
     biomass_sourceC = which(var2 < 0 & grid_output$final_dCbiomass_gCm2[,,ci95[2]] < 0)
-    biomass_neutralC = which(abs(var2) < 0.1 & grid_output$final_dCbiomass_gCm2[,,ci95[2]] > 0 & grid_output$final_dCbiomass_gCm2[,,ci95[1]] < 0)
+    biomass_neutralC = which(abs(var2) < neutral_threshold & grid_output$final_dCbiomass_gCm2[,,ci95[2]] > 0 & grid_output$final_dCbiomass_gCm2[,,ci95[1]] < 0)
     dom_sinkC = which(var3 > 0 & grid_output$final_dCdom_gCm2[,,ci95[1]] > 0)
     dom_sourceC = which(var3 < 0 & grid_output$final_dCdom_gCm2[,,ci95[2]] < 0)
-    dom_neutralC = which(abs(var3) < 0.1 & grid_output$final_dCdom_gCm2[,,ci95[2]] > 0 & grid_output$final_dCdom_gCm2[,,ci95[1]] < 0)
+    dom_neutralC = which(abs(var3) < neutral_threshold & grid_output$final_dCdom_gCm2[,,ci95[2]] > 0 & grid_output$final_dCdom_gCm2[,,ci95[1]] < 0)
     total_sinkC = which(var1 > 0 & grid_output$final_dCtotal_gCm2[,,ci95[1]] > 0)
     total_sourceC = which(var1 < 0 & grid_output$final_dCtotal_gCm2[,,ci95[2]] < 0)
-    total_neutralC = which(abs(var1) < 0.1 & grid_output$final_dCtotal_gCm2[,,ci95[2]] > 0 & grid_output$final_dCtotal_gCm2[,,ci95[1]] < 0)
+    total_neutralC = which(abs(var1) < neutral_threshold & grid_output$final_dCtotal_gCm2[,,ci95[2]] > 0 & grid_output$final_dCtotal_gCm2[,,ci95[1]] < 0)
     biomass_sinkC = which(var2 > 0 & grid_output$final_dCbiomass_gCm2[,,ci95[1]] > 0)
     biomass_sourceC = which(var2 < 0 & grid_output$final_dCbiomass_gCm2[,,ci95[2]] < 0)
-    biomass_neutralC = which(abs(var2) < 0.1 & grid_output$final_dCbiomass_gCm2[,,ci95[2]] > 0 & grid_output$final_dCbiomass_gCm2[,,ci95[1]] < 0)
+    biomass_neutralC = which(abs(var2) < neutral_threshold & grid_output$final_dCbiomass_gCm2[,,ci95[2]] > 0 & grid_output$final_dCbiomass_gCm2[,,ci95[1]] < 0)
     dom_sinkC = which(var3 > 0 & grid_output$final_dCdom_gCm2[,,ci95[1]] > 0)
     dom_sourceC = which(var3 < 0 & grid_output$final_dCdom_gCm2[,,ci95[2]] < 0)
-    dom_neutralC = which(abs(var3) < 0.1 & grid_output$final_dCdom_gCm2[,,ci95[2]] > 0 & grid_output$final_dCdom_gCm2[,,ci95[1]] < 0)
+    dom_neutralC = which(abs(var3) < neutral_threshold & grid_output$final_dCdom_gCm2[,,ci95[2]] > 0 & grid_output$final_dCdom_gCm2[,,ci95[1]] < 0)
     # Create a filter for keeping these, this involves finding the locations which are not in the current filter
     possible_points = c(1:prod(dim(grid_output$final_dCtotal_gCm2)[1:2]))
     total_filter = unique(c(total_sinkC,total_sourceC,total_neutralC)) ; total_filter = possible_points[-total_filter]
@@ -10367,19 +10396,20 @@ summary_plots<-function() {
     var4 = (grid_output$final_dCtotal_gCm2[,,ci68[2]]-grid_output$final_dCtotal_gCm2[,,ci68[1]])*1e-2*(1/nos_years)
     var5 = (grid_output$final_dCbiomass_gCm2[,,ci68[2]]-grid_output$final_dCbiomass_gCm2[,,ci68[1]])*1e-2*(1/nos_years)
     var6 = (grid_output$final_dCdom_gCm2[,,ci68[2]]-grid_output$final_dCdom_gCm2[,,ci68[1]])*1e-2*(1/nos_years)  
+    neutral_threshold = 0.01 # Neutral threshold 0.01 MgC/ha/yr -> 1 gC/m2/yr, equivalent to Trendy global NBP 0.1 PgC/yr scaled by land area (104 km2) and rounded
     # Update information - what is the proportion of pixels we can assign source / sink / neutral too?
     total_sinkC = which(var1 > 0 & grid_output$final_dCtotal_gCm2[,,ci68[1]] > 0)
     total_sourceC = which(var1 < 0 & grid_output$final_dCtotal_gCm2[,,ci68[2]] < 0)
-    total_neutralC = which(abs(var1) < 0.1 & grid_output$final_dCtotal_gCm2[,,ci68[2]] > 0 & grid_output$final_dCtotal_gCm2[,,ci68[1]] < 0)
+    total_neutralC = which(abs(var1) < neutral_threshold & grid_output$final_dCtotal_gCm2[,,ci68[2]] > 0 & grid_output$final_dCtotal_gCm2[,,ci68[1]] < 0)
     biomass_sinkC = which(var2 > 0 & grid_output$final_dCbiomass_gCm2[,,ci68[1]] > 0)
     biomass_sourceC = which(var2 < 0 & grid_output$final_dCbiomass_gCm2[,,ci68[2]] < 0)
-    biomass_neutralC = which(abs(var2) < 0.1 & grid_output$final_dCbiomass_gCm2[,,ci68[2]] > 0 & grid_output$final_dCbiomass_gCm2[,,ci68[1]] < 0)
+    biomass_neutralC = which(abs(var2) < neutral_threshold & grid_output$final_dCbiomass_gCm2[,,ci68[2]] > 0 & grid_output$final_dCbiomass_gCm2[,,ci68[1]] < 0)
     dom_sinkC = which(var3 > 0 & grid_output$final_dCdom_gCm2[,,ci68[1]] > 0)
     dom_sourceC = which(var3 < 0 & grid_output$final_dCdom_gCm2[,,ci68[2]] < 0)
-    dom_neutralC = which(abs(var3) < 0.1 & grid_output$final_dCdom_gCm2[,,ci68[2]] > 0 & grid_output$final_dCdom_gCm2[,,ci68[1]] < 0)
+    dom_neutralC = which(abs(var3) < neutral_threshold & grid_output$final_dCdom_gCm2[,,ci68[2]] > 0 & grid_output$final_dCdom_gCm2[,,ci68[1]] < 0)
     # the below needs to be changed to take numbers above
     print("=== Percentage of pixels > 68 % confident in source or sink ===")
-    print(" Note: Neutral defined as < 0.1 MgC/ha/yr and 68 % CI spanning zero")
+    print(" Note: Neutral defined as < 0.01 MgC/ha/yr and 68 % CI spanning zero")
     sinkC = 100*(length(total_sinkC) / PROJECT$nosites)
     sourceC = 100*(length(total_sourceC) / PROJECT$nosites)
     neutralC = 100*(length(total_neutralC) / PROJECT$nosites) 
@@ -10440,25 +10470,26 @@ summary_plots<-function() {
     var4 = (grid_output$final_dCtotal_gCm2[,,ci95[2]]-grid_output$final_dCtotal_gCm2[,,ci95[1]])*1e-2*(1/nos_years)
     var5 = (grid_output$final_dCwood_gCm2[,,ci95[2]]-grid_output$final_dCwood_gCm2[,,ci95[1]])*1e-2*(1/nos_years)
     var6 = (grid_output$final_dCsom_gCm2[,,ci95[2]]-grid_output$final_dCsom_gCm2[,,ci95[1]])*1e-2*(1/nos_years)  
+    neutral_threshold = 0.01 # Neutral threshold 0.01 MgC/ha/yr -> 1 gC/m2/yr, equivalent to Trendy global NBP 0.1 PgC/yr scaled by land area (104 km2) and rounded
     # Update information - what is the proportion of pixels we can assign source / sink / neutral too?
     total_sinkC = which(var1 > 0 & grid_output$final_dCtotal_gCm2[,,ci95[1]] > 0)
     total_sourceC = which(var1 < 0 & grid_output$final_dCtotal_gCm2[,,ci95[2]] < 0)
-    total_neutralC = which(abs(var1) < 0.1 & grid_output$final_dCtotal_gCm2[,,ci95[2]] > 0 & grid_output$final_dCtotal_gCm2[,,ci95[1]] < 0)
+    total_neutralC = which(abs(var1) < neutral_threshold & grid_output$final_dCtotal_gCm2[,,ci95[2]] > 0 & grid_output$final_dCtotal_gCm2[,,ci95[1]] < 0)
     wood_sinkC = which(var2 > 0 & grid_output$final_dCwood_gCm2[,,ci95[1]] > 0)
     wood_sourceC = which(var2 < 0 & grid_output$final_dCwood_gCm2[,,ci95[2]] < 0)
-    wood_neutralC = which(abs(var2) < 0.1 & grid_output$final_dCwood_gCm2[,,ci95[2]] > 0 & grid_output$final_dCwood_gCm2[,,ci95[1]] < 0)
+    wood_neutralC = which(abs(var2) < neutral_threshold & grid_output$final_dCwood_gCm2[,,ci95[2]] > 0 & grid_output$final_dCwood_gCm2[,,ci95[1]] < 0)
     som_sinkC = which(var3 > 0 & grid_output$final_dCsom_gCm2[,,ci95[1]] > 0)
     som_sourceC = which(var3 < 0 & grid_output$final_dCsom_gCm2[,,ci95[2]] < 0)
-    som_neutralC = which(abs(var3) < 0.1 & grid_output$final_dCsom_gCm2[,,ci95[2]] > 0 & grid_output$final_dCsom_gCm2[,,ci95[1]] < 0)
+    som_neutralC = which(abs(var3) < neutral_threshold & grid_output$final_dCsom_gCm2[,,ci95[2]] > 0 & grid_output$final_dCsom_gCm2[,,ci95[1]] < 0)
     total_sinkC = which(var1 > 0 & grid_output$final_dCtotal_gCm2[,,ci95[1]] > 0)
     total_sourceC = which(var1 < 0 & grid_output$final_dCtotal_gCm2[,,ci95[2]] < 0)
-    total_neutralC = which(abs(var1) < 0.1 & grid_output$final_dCtotal_gCm2[,,ci95[2]] > 0 & grid_output$final_dCtotal_gCm2[,,ci95[1]] < 0)
+    total_neutralC = which(abs(var1) < neutral_threshold & grid_output$final_dCtotal_gCm2[,,ci95[2]] > 0 & grid_output$final_dCtotal_gCm2[,,ci95[1]] < 0)
     wood_sinkC = which(var2 > 0 & grid_output$final_dCwood_gCm2[,,ci95[1]] > 0)
     wood_sourceC = which(var2 < 0 & grid_output$final_dCwood_gCm2[,,ci95[2]] < 0)
-    wood_neutralC = which(abs(var2) < 0.1 & grid_output$final_dCwood_gCm2[,,ci95[2]] > 0 & grid_output$final_dCwood_gCm2[,,ci95[1]] < 0)
+    wood_neutralC = which(abs(var2) < neutral_threshold & grid_output$final_dCwood_gCm2[,,ci95[2]] > 0 & grid_output$final_dCwood_gCm2[,,ci95[1]] < 0)
     som_sinkC = which(var3 > 0 & grid_output$final_dCsom_gCm2[,,ci95[1]] > 0)
     som_sourceC = which(var3 < 0 & grid_output$final_dCsom_gCm2[,,ci95[2]] < 0)
-    som_neutralC = which(abs(var3) < 0.1 & grid_output$final_dCsom_gCm2[,,ci95[2]] > 0 & grid_output$final_dCsom_gCm2[,,ci95[1]] < 0)
+    som_neutralC = which(abs(var3) < neutral_threshold & grid_output$final_dCsom_gCm2[,,ci95[2]] > 0 & grid_output$final_dCsom_gCm2[,,ci95[1]] < 0)
     # Create a filter for keeping these, this involves finding the locations which are not in the current filter
     possible_points = c(1:prod(dim(grid_output$final_dCtotal_gCm2)[1:2]))
     total_filter = unique(c(total_sinkC,total_sourceC,total_neutralC)) ; total_filter = possible_points[-total_filter]
@@ -10513,25 +10544,26 @@ summary_plots<-function() {
     var4 = (grid_output$final_dCtotal_gCm2[,,ci68[2]]-grid_output$final_dCtotal_gCm2[,,ci68[1]])*1e-2*(1/nos_years)
     var5 = (grid_output$final_dCwood_gCm2[,,ci68[2]]-grid_output$final_dCwood_gCm2[,,ci68[1]])*1e-2*(1/nos_years)
     var6 = (grid_output$final_dCsom_gCm2[,,ci68[2]]-grid_output$final_dCsom_gCm2[,,ci68[1]])*1e-2*(1/nos_years)  
+    neutral_threshold = 0.01 # Neutral threshold 0.01 MgC/ha/yr -> 1 gC/m2/yr, equivalent to Trendy global NBP 0.1 PgC/yr scaled by land area (104 km2) and rounded
     # Update information - what is the proportion of pixels we can assign source / sink / neutral too?
     total_sinkC = which(var1 > 0 & grid_output$final_dCtotal_gCm2[,,ci68[1]] > 0)
     total_sourceC = which(var1 < 0 & grid_output$final_dCtotal_gCm2[,,ci68[2]] < 0)
-    total_neutralC = which(abs(var1) < 0.1 & grid_output$final_dCtotal_gCm2[,,ci68[2]] > 0 & grid_output$final_dCtotal_gCm2[,,ci68[1]] < 0)
+    total_neutralC = which(abs(var1) < neutral_threshold & grid_output$final_dCtotal_gCm2[,,ci68[2]] > 0 & grid_output$final_dCtotal_gCm2[,,ci68[1]] < 0)
     wood_sinkC = which(var2 > 0 & grid_output$final_dCwood_gCm2[,,ci68[1]] > 0)
     wood_sourceC = which(var2 < 0 & grid_output$final_dCwood_gCm2[,,ci68[2]] < 0)
-    wood_neutralC = which(abs(var2) < 0.1 & grid_output$final_dCwood_gCm2[,,ci68[2]] > 0 & grid_output$final_dCwood_gCm2[,,ci68[1]] < 0)
+    wood_neutralC = which(abs(var2) < neutral_threshold & grid_output$final_dCwood_gCm2[,,ci68[2]] > 0 & grid_output$final_dCwood_gCm2[,,ci68[1]] < 0)
     som_sinkC = which(var3 > 0 & grid_output$final_dCsom_gCm2[,,ci68[1]] > 0)
     som_sourceC = which(var3 < 0 & grid_output$final_dCsom_gCm2[,,ci68[2]] < 0)
-    som_neutralC = which(abs(var3) < 0.1 & grid_output$final_dCsom_gCm2[,,ci68[2]] > 0 & grid_output$final_dCsom_gCm2[,,ci68[1]] < 0)
+    som_neutralC = which(abs(var3) < neutral_threshold & grid_output$final_dCsom_gCm2[,,ci68[2]] > 0 & grid_output$final_dCsom_gCm2[,,ci68[1]] < 0)
     total_sinkC = which(var1 > 0 & grid_output$final_dCtotal_gCm2[,,ci68[1]] > 0)
     total_sourceC = which(var1 < 0 & grid_output$final_dCtotal_gCm2[,,ci68[2]] < 0)
-    total_neutralC = which(abs(var1) < 0.1 & grid_output$final_dCtotal_gCm2[,,ci68[2]] > 0 & grid_output$final_dCtotal_gCm2[,,ci68[1]] < 0)
+    total_neutralC = which(abs(var1) < neutral_threshold & grid_output$final_dCtotal_gCm2[,,ci68[2]] > 0 & grid_output$final_dCtotal_gCm2[,,ci68[1]] < 0)
     wood_sinkC = which(var2 > 0 & grid_output$final_dCwood_gCm2[,,ci68[1]] > 0)
     wood_sourceC = which(var2 < 0 & grid_output$final_dCwood_gCm2[,,ci68[2]] < 0)
-    wood_neutralC = which(abs(var2) < 0.1 & grid_output$final_dCwood_gCm2[,,ci68[2]] > 0 & grid_output$final_dCwood_gCm2[,,ci68[1]] < 0)
+    wood_neutralC = which(abs(var2) < neutral_threshold & grid_output$final_dCwood_gCm2[,,ci68[2]] > 0 & grid_output$final_dCwood_gCm2[,,ci68[1]] < 0)
     som_sinkC = which(var3 > 0 & grid_output$final_dCsom_gCm2[,,ci68[1]] > 0)
     som_sourceC = which(var3 < 0 & grid_output$final_dCsom_gCm2[,,ci68[2]] < 0)
-    som_neutralC = which(abs(var3) < 0.1 & grid_output$final_dCsom_gCm2[,,ci68[2]] > 0 & grid_output$final_dCsom_gCm2[,,ci68[1]] < 0)
+    som_neutralC = which(abs(var3) < neutral_threshold & grid_output$final_dCsom_gCm2[,,ci68[2]] > 0 & grid_output$final_dCsom_gCm2[,,ci68[1]] < 0)
     # Create a filter for keeping these, this involves finding the locations which are not in the current filter
     possible_points = c(1:prod(dim(grid_output$final_dCtotal_gCm2)[1:2]))
     total_filter = unique(c(total_sinkC,total_sourceC,total_neutralC)) ; total_filter = possible_points[-total_filter]
@@ -10577,25 +10609,26 @@ summary_plots<-function() {
     var4 = (grid_output$final_dCtotal_gCm2[,,ci95[2]]-grid_output$final_dCtotal_gCm2[,,ci95[1]])*1e-2*(1/nos_years)
     var5 = (grid_output$final_dCwood_gCm2[,,ci95[2]]-grid_output$final_dCwood_gCm2[,,ci95[1]])*1e-2*(1/nos_years)
     var6 = (grid_output$final_dCsom_gCm2[,,ci95[2]]-grid_output$final_dCsom_gCm2[,,ci95[1]])*1e-2*(1/nos_years)  
+    neutral_threshold = 0.01 # Neutral threshold 0.01 MgC/ha/yr -> 1 gC/m2/yr, equivalent to Trendy global NBP 0.1 PgC/yr scaled by land area (104 km2) and rounded
     # Update information - what is the proportion of pixels we can assign source / sink / neutral too?
     total_sinkC = which(var1 > 0 & grid_output$final_dCtotal_gCm2[,,ci95[1]] > 0)
     total_sourceC = which(var1 < 0 & grid_output$final_dCtotal_gCm2[,,ci95[2]] < 0)
-    total_neutralC = which(abs(var1) < 0.1 & grid_output$final_dCtotal_gCm2[,,ci95[2]] > 0 & grid_output$final_dCtotal_gCm2[,,ci95[1]] < 0)
+    total_neutralC = which(abs(var1) < neutral_threshold & grid_output$final_dCtotal_gCm2[,,ci95[2]] > 0 & grid_output$final_dCtotal_gCm2[,,ci95[1]] < 0)
     wood_sinkC = which(var2 > 0 & grid_output$final_dCwood_gCm2[,,ci95[1]] > 0)
     wood_sourceC = which(var2 < 0 & grid_output$final_dCwood_gCm2[,,ci95[2]] < 0)
-    wood_neutralC = which(abs(var2) < 0.1 & grid_output$final_dCwood_gCm2[,,ci95[2]] > 0 & grid_output$final_dCwood_gCm2[,,ci95[1]] < 0)
+    wood_neutralC = which(abs(var2) < neutral_threshold & grid_output$final_dCwood_gCm2[,,ci95[2]] > 0 & grid_output$final_dCwood_gCm2[,,ci95[1]] < 0)
     som_sinkC = which(var3 > 0 & grid_output$final_dCsom_gCm2[,,ci95[1]] > 0)
     som_sourceC = which(var3 < 0 & grid_output$final_dCsom_gCm2[,,ci95[2]] < 0)
-    som_neutralC = which(abs(var3) < 0.1 & grid_output$final_dCsom_gCm2[,,ci95[2]] > 0 & grid_output$final_dCsom_gCm2[,,ci95[1]] < 0)
+    som_neutralC = which(abs(var3) < neutral_threshold & grid_output$final_dCsom_gCm2[,,ci95[2]] > 0 & grid_output$final_dCsom_gCm2[,,ci95[1]] < 0)
     total_sinkC = which(var1 > 0 & grid_output$final_dCtotal_gCm2[,,ci95[1]] > 0)
     total_sourceC = which(var1 < 0 & grid_output$final_dCtotal_gCm2[,,ci95[2]] < 0)
-    total_neutralC = which(abs(var1) < 0.1 & grid_output$final_dCtotal_gCm2[,,ci95[2]] > 0 & grid_output$final_dCtotal_gCm2[,,ci95[1]] < 0)
+    total_neutralC = which(abs(var1) < neutral_threshold & grid_output$final_dCtotal_gCm2[,,ci95[2]] > 0 & grid_output$final_dCtotal_gCm2[,,ci95[1]] < 0)
     wood_sinkC = which(var2 > 0 & grid_output$final_dCwood_gCm2[,,ci95[1]] > 0)
     wood_sourceC = which(var2 < 0 & grid_output$final_dCwood_gCm2[,,ci95[2]] < 0)
-    wood_neutralC = which(abs(var2) < 0.1 & grid_output$final_dCwood_gCm2[,,ci95[2]] > 0 & grid_output$final_dCwood_gCm2[,,ci95[1]] < 0)
+    wood_neutralC = which(abs(var2) < neutral_threshold & grid_output$final_dCwood_gCm2[,,ci95[2]] > 0 & grid_output$final_dCwood_gCm2[,,ci95[1]] < 0)
     som_sinkC = which(var3 > 0 & grid_output$final_dCsom_gCm2[,,ci95[1]] > 0)
     som_sourceC = which(var3 < 0 & grid_output$final_dCsom_gCm2[,,ci95[2]] < 0)
-    som_neutralC = which(abs(var3) < 0.1 & grid_output$final_dCsom_gCm2[,,ci95[2]] > 0 & grid_output$final_dCsom_gCm2[,,ci95[1]] < 0)
+    som_neutralC = which(abs(var3) < neutral_threshold & grid_output$final_dCsom_gCm2[,,ci95[2]] > 0 & grid_output$final_dCsom_gCm2[,,ci95[1]] < 0)
     # Create a filter for keeping these, this involves finding the locations which are not in the current filter
     possible_points = c(1:prod(dim(grid_output$final_dCtotal_gCm2)[1:2]))
     total_filter = unique(c(total_sinkC,total_sourceC,total_neutralC)) ; total_filter = possible_points[-total_filter]
@@ -10650,25 +10683,26 @@ summary_plots<-function() {
     var4 = (grid_output$final_dCtotal_gCm2[,,ci68[2]]-grid_output$final_dCtotal_gCm2[,,ci68[1]])*1e-2*(1/nos_years)
     var5 = (grid_output$final_dCwood_gCm2[,,ci68[2]]-grid_output$final_dCwood_gCm2[,,ci68[1]])*1e-2*(1/nos_years)
     var6 = (grid_output$final_dCsom_gCm2[,,ci68[2]]-grid_output$final_dCsom_gCm2[,,ci68[1]])*1e-2*(1/nos_years)  
+    neutral_threshold = 0.01 # Neutral threshold 0.01 MgC/ha/yr -> 1 gC/m2/yr, equivalent to Trendy global NBP 0.1 PgC/yr scaled by land area (104 km2) and rounded    
     # Update information - what is the proportion of pixels we can assign source / sink / neutral too?
     total_sinkC = which(var1 > 0 & grid_output$final_dCtotal_gCm2[,,ci68[1]] > 0)
     total_sourceC = which(var1 < 0 & grid_output$final_dCtotal_gCm2[,,ci68[2]] < 0)
-    total_neutralC = which(abs(var1) < 0.1 & grid_output$final_dCtotal_gCm2[,,ci68[2]] > 0 & grid_output$final_dCtotal_gCm2[,,ci68[1]] < 0)
+    total_neutralC = which(abs(var1) < neutral_threshold & grid_output$final_dCtotal_gCm2[,,ci68[2]] > 0 & grid_output$final_dCtotal_gCm2[,,ci68[1]] < 0)
     wood_sinkC = which(var2 > 0 & grid_output$final_dCwood_gCm2[,,ci68[1]] > 0)
     wood_sourceC = which(var2 < 0 & grid_output$final_dCwood_gCm2[,,ci68[2]] < 0)
-    wood_neutralC = which(abs(var2) < 0.1 & grid_output$final_dCwood_gCm2[,,ci68[2]] > 0 & grid_output$final_dCwood_gCm2[,,ci68[1]] < 0)
+    wood_neutralC = which(abs(var2) < neutral_threshold & grid_output$final_dCwood_gCm2[,,ci68[2]] > 0 & grid_output$final_dCwood_gCm2[,,ci68[1]] < 0)
     som_sinkC = which(var3 > 0 & grid_output$final_dCsom_gCm2[,,ci68[1]] > 0)
     som_sourceC = which(var3 < 0 & grid_output$final_dCsom_gCm2[,,ci68[2]] < 0)
-    som_neutralC = which(abs(var3) < 0.1 & grid_output$final_dCsom_gCm2[,,ci68[2]] > 0 & grid_output$final_dCsom_gCm2[,,ci68[1]] < 0)
+    som_neutralC = which(abs(var3) < neutral_threshold & grid_output$final_dCsom_gCm2[,,ci68[2]] > 0 & grid_output$final_dCsom_gCm2[,,ci68[1]] < 0)
     total_sinkC = which(var1 > 0 & grid_output$final_dCtotal_gCm2[,,ci68[1]] > 0)
     total_sourceC = which(var1 < 0 & grid_output$final_dCtotal_gCm2[,,ci68[2]] < 0)
-    total_neutralC = which(abs(var1) < 0.1 & grid_output$final_dCtotal_gCm2[,,ci68[2]] > 0 & grid_output$final_dCtotal_gCm2[,,ci68[1]] < 0)
+    total_neutralC = which(abs(var1) < neutral_threshold & grid_output$final_dCtotal_gCm2[,,ci68[2]] > 0 & grid_output$final_dCtotal_gCm2[,,ci68[1]] < 0)
     wood_sinkC = which(var2 > 0 & grid_output$final_dCwood_gCm2[,,ci68[1]] > 0)
     wood_sourceC = which(var2 < 0 & grid_output$final_dCwood_gCm2[,,ci68[2]] < 0)
-    wood_neutralC = which(abs(var2) < 0.1 & grid_output$final_dCwood_gCm2[,,ci68[2]] > 0 & grid_output$final_dCwood_gCm2[,,ci68[1]] < 0)
+    wood_neutralC = which(abs(var2) < neutral_threshold & grid_output$final_dCwood_gCm2[,,ci68[2]] > 0 & grid_output$final_dCwood_gCm2[,,ci68[1]] < 0)
     som_sinkC = which(var3 > 0 & grid_output$final_dCsom_gCm2[,,ci68[1]] > 0)
     som_sourceC = which(var3 < 0 & grid_output$final_dCsom_gCm2[,,ci68[2]] < 0)
-    som_neutralC = which(abs(var3) < 0.1 & grid_output$final_dCsom_gCm2[,,ci68[2]] > 0 & grid_output$final_dCsom_gCm2[,,ci68[1]] < 0)
+    som_neutralC = which(abs(var3) < neutral_threshold & grid_output$final_dCsom_gCm2[,,ci68[2]] > 0 & grid_output$final_dCsom_gCm2[,,ci68[1]] < 0)
     # Create a filter for keeping these, this involves finding the locations which are not in the current filter
     possible_points = c(1:prod(dim(grid_output$final_dCtotal_gCm2)[1:2]))
     total_filter = unique(c(total_sinkC,total_sourceC,total_neutralC)) ; total_filter = possible_points[-total_filter]
@@ -10717,16 +10751,17 @@ summary_plots<-function() {
     var4 = (grid_output$final_dCtotal_gCm2[,,ci95[2]]-grid_output$final_dCtotal_gCm2[,,ci95[1]])*1e-2*(1/nos_years)
     var5 = (grid_output$final_dCbiomass_gCm2[,,ci95[2]]-grid_output$final_dCbiomass_gCm2[,,ci95[1]])*1e-2*(1/nos_years)
     var6 = (grid_output$final_dCdom_gCm2[,,ci95[2]]-grid_output$final_dCdom_gCm2[,,ci95[1]])*1e-2*(1/nos_years)  
+    neutral_threshold = 0.01 # Neutral threshold 0.01 MgC/ha/yr -> 1 gC/m2/yr, equivalent to Trendy global NBP 0.1 PgC/yr scaled by land area (104 km2) and rounded    
     # Update information - what is the proportion of pixels we can assign source / sink / neutral too?
     total_sinkC = which(var1 > 0 & grid_output$final_dCtotal_gCm2[,,ci95[1]] > 0)
     total_sourceC = which(var1 < 0 & grid_output$final_dCtotal_gCm2[,,ci95[2]] < 0)
-    total_neutralC = which(abs(var1) < 0.1 & grid_output$final_dCtotal_gCm2[,,ci95[2]] > 0 & grid_output$final_dCtotal_gCm2[,,ci95[1]] < 0)
+    total_neutralC = which(abs(var1) < neutral_threshold & grid_output$final_dCtotal_gCm2[,,ci95[2]] > 0 & grid_output$final_dCtotal_gCm2[,,ci95[1]] < 0)
     biomass_sinkC = which(var2 > 0 & grid_output$final_dCbiomass_gCm2[,,ci95[1]] > 0)
     biomass_sourceC = which(var2 < 0 & grid_output$final_dCbiomass_gCm2[,,ci95[2]] < 0)
-    biomass_neutralC = which(abs(var2) < 0.1 & grid_output$final_dCbiomass_gCm2[,,ci95[2]] > 0 & grid_output$final_dCbiomass_gCm2[,,ci95[1]] < 0)
+    biomass_neutralC = which(abs(var2) < neutral_threshold & grid_output$final_dCbiomass_gCm2[,,ci95[2]] > 0 & grid_output$final_dCbiomass_gCm2[,,ci95[1]] < 0)
     dom_sinkC = which(var3 > 0 & grid_output$final_dCdom_gCm2[,,ci95[1]] > 0)
     dom_sourceC = which(var3 < 0 & grid_output$final_dCdom_gCm2[,,ci95[2]] < 0)
-    dom_neutralC = which(abs(var3) < 0.1 & grid_output$final_dCdom_gCm2[,,ci95[2]] > 0 & grid_output$final_dCdom_gCm2[,,ci95[1]] < 0)
+    dom_neutralC = which(abs(var3) < neutral_threshold & grid_output$final_dCdom_gCm2[,,ci95[2]] > 0 & grid_output$final_dCdom_gCm2[,,ci95[1]] < 0)
     # Create a filter for keeping these, this involves finding the locations which are not in the current filter
     possible_points = c(1:prod(dim(grid_output$final_dCtotal_gCm2)[1:2]))
     total_filter = unique(c(total_sinkC,total_sourceC,total_neutralC)) ; total_filter = possible_points[-total_filter]
@@ -10807,16 +10842,17 @@ summary_plots<-function() {
     var4 = (grid_output$final_dCtotal_gCm2[,,ci95[2]]-grid_output$final_dCtotal_gCm2[,,ci95[1]])*1e-2*(1/nos_years)
     var5 = (grid_output$final_dCwood_gCm2[,,ci95[2]]-grid_output$final_dCwood_gCm2[,,ci95[1]])*1e-2*(1/nos_years)
     var6 = (grid_output$final_dCsom_gCm2[,,ci95[2]]-grid_output$final_dCsom_gCm2[,,ci95[1]])*1e-2*(1/nos_years)  
+    neutral_threshold = 0.01 # Neutral threshold 0.01 MgC/ha/yr -> 1 gC/m2/yr, equivalent to Trendy global NBP 0.1 PgC/yr scaled by land area (104 km2) and rounded    
     # Update information - what is the proportion of pixels we can assign source / sink / neutral too?
     total_sinkC = which(var1 > 0 & grid_output$final_dCtotal_gCm2[,,ci95[1]] > 0)
     total_sourceC = which(var1 < 0 & grid_output$final_dCtotal_gCm2[,,ci95[2]] < 0)
-    total_neutralC = which(abs(var1) < 0.1 & grid_output$final_dCtotal_gCm2[,,ci95[2]] > 0 & grid_output$final_dCtotal_gCm2[,,ci95[1]] < 0)
+    total_neutralC = which(abs(var1) < neutral_threshold & grid_output$final_dCtotal_gCm2[,,ci95[2]] > 0 & grid_output$final_dCtotal_gCm2[,,ci95[1]] < 0)
     wood_sinkC = which(var2 > 0 & grid_output$final_dCwood_gCm2[,,ci95[1]] > 0)
     wood_sourceC = which(var2 < 0 & grid_output$final_dCwood_gCm2[,,ci95[2]] < 0)
-    wood_neutralC = which(abs(var2) < 0.1 & grid_output$final_dCwood_gCm2[,,ci95[2]] > 0 & grid_output$final_dCwood_gCm2[,,ci95[1]] < 0)
+    wood_neutralC = which(abs(var2) < neutral_threshold & grid_output$final_dCwood_gCm2[,,ci95[2]] > 0 & grid_output$final_dCwood_gCm2[,,ci95[1]] < 0)
     som_sinkC = which(var3 > 0 & grid_output$final_dCsom_gCm2[,,ci95[1]] > 0)
     som_sourceC = which(var3 < 0 & grid_output$final_dCsom_gCm2[,,ci95[2]] < 0)
-    som_neutralC = which(abs(var3) < 0.1 & grid_output$final_dCsom_gCm2[,,ci95[2]] > 0 & grid_output$final_dCsom_gCm2[,,ci95[1]] < 0)
+    som_neutralC = which(abs(var3) < neutral_threshold & grid_output$final_dCsom_gCm2[,,ci95[2]] > 0 & grid_output$final_dCsom_gCm2[,,ci95[1]] < 0)
     # Create a filter for keeping these, this involves finding the locations which are not in the current filter
     possible_points = c(1:prod(dim(grid_output$final_dCtotal_gCm2)[1:2]))
     total_filter = unique(c(total_sinkC,total_sourceC,total_neutralC)) ; total_filter = possible_points[-total_filter]
@@ -10900,6 +10936,7 @@ summary_plots<-function() {
     var4 = (grid_output$final_dCtotal_gCm2[,,ci95[2]]-grid_output$final_dCtotal_gCm2[,,ci95[1]])*1e-2*(1/nos_years)
     var5 = (grid_output$final_dCbiomass_gCm2[,,ci95[2]]-grid_output$final_dCbiomass_gCm2[,,ci95[1]])*1e-2*(1/nos_years)
     var6 = (grid_output$final_dCdom_gCm2[,,ci95[2]]-grid_output$final_dCdom_gCm2[,,ci95[1]])*1e-2*(1/nos_years)  
+    neutral_threshold = 0.01 # Neutral threshold 0.01 MgC/ha/yr -> 1 gC/m2/yr, equivalent to Trendy global NBP 0.1 PgC/yr scaled by land area (104 km2) and rounded    
     # Update information - what is the proportion of pixels we can assign source / sink / neutral too?
     print("=== Median of ratio of uncertainty to FLUX ===")
     sinkC = round(median(var4 / abs(var1), na.rm=TRUE), digits=2)
@@ -10909,20 +10946,20 @@ summary_plots<-function() {
     print(paste("...Biomass C CI:Est = ",sourceC,sep=""))
     print(paste("...DOM C CI:Est = ",neutralC,sep=""))        
     print("=== Percentage of pixels > 95 % confident in source or sink ===")
-    print(" Note: Neutral defined as < 0.1 MgC/ha/yr and 95 % CI spanning zero")
+    print(" Note: Neutral defined as < 0.01 MgC/ha/yr and 95 % CI spanning zero")
     sinkC = 100*(length(which(var1 > 0 & grid_output$final_dCtotal_gCm2[,,ci95[1]] > 0)) / PROJECT$nosites)
     sourceC = 100*(length(which(var1 < 0 & grid_output$final_dCtotal_gCm2[,,ci95[2]] < 0)) / PROJECT$nosites)
-    neutralC = 100*(length(which(abs(var1) < 0.1 & grid_output$final_dCtotal_gCm2[,,ci95[2]] > 0 & grid_output$final_dCtotal_gCm2[,,ci95[1]] < 0)) / PROJECT$nosites) 
+    neutralC = 100*(length(which(abs(var1) < neutral_threshold & grid_output$final_dCtotal_gCm2[,,ci95[2]] > 0 & grid_output$final_dCtotal_gCm2[,,ci95[1]] < 0)) / PROJECT$nosites) 
     sinkC = round(sinkC,digits=2) ; sourceC = round(sourceC,digit=2) ; neutralC = round(neutralC,digits=2)
     print(paste("...Total C sink = ",sinkC," source = ",sourceC," neutral = ",neutralC,sep=""))
     sinkC = 100*(length(which(var2 > 0 & grid_output$final_dCbiomass_gCm2[,,ci95[1]] > 0)) / PROJECT$nosites)
     sourceC = 100*(length(which(var2 < 0 & grid_output$final_dCbiomass_gCm2[,,ci95[2]] < 0)) / PROJECT$nosites)
-    neutralC = 100*(length(which(abs(var2) < 0.1 & grid_output$final_dCbiomass_gCm2[,,ci95[2]] > 0 & grid_output$final_dCbiomass_gCm2[,,ci95[1]] < 0)) / PROJECT$nosites) 
+    neutralC = 100*(length(which(abs(var2) < neutral_threshold & grid_output$final_dCbiomass_gCm2[,,ci95[2]] > 0 & grid_output$final_dCbiomass_gCm2[,,ci95[1]] < 0)) / PROJECT$nosites) 
     sinkC = round(sinkC,digits=2) ; sourceC = round(sourceC,digit=2) ; neutralC = round(neutralC,digits=2)
     print(paste("...Biomass C sink = ",sinkC," source = ",sourceC," neutral = ",neutralC,sep=""))
     sinkC = 100*(length(which(var3 > 0 & grid_output$final_dCdom_gCm2[,,ci95[1]] > 0)) / PROJECT$nosites)
     sourceC = 100*(length(which(var3 < 0 & grid_output$final_dCdom_gCm2[,,ci95[2]] < 0)) / PROJECT$nosites)
-    neutralC = 100*(length(which(abs(var3) < 0.1 & grid_output$final_dCdom_gCm2[,,ci95[2]] > 0 & grid_output$final_dCdom_gCm2[,,ci95[1]] < 0)) / PROJECT$nosites) 
+    neutralC = 100*(length(which(abs(var3) < neutral_threshold & grid_output$final_dCdom_gCm2[,,ci95[2]] > 0 & grid_output$final_dCdom_gCm2[,,ci95[1]] < 0)) / PROJECT$nosites) 
     sinkC = round(sinkC,digits=2) ; sourceC = round(sourceC,digit=2) ; neutralC = round(neutralC,digits=2)
     print(paste("...DOM C sink = ",sinkC," source = ",sourceC," neutral = ",neutralC,sep=""))
     rm(sinkC,sourceC,neutralC)
@@ -10998,6 +11035,7 @@ summary_plots<-function() {
     var4 = (grid_output$final_dCtotal_gCm2[,,ci95[2]]-grid_output$final_dCtotal_gCm2[,,ci95[1]])*1e-2*(1/nos_years)
     var5 = (grid_output$final_dCwood_gCm2[,,ci95[2]]-grid_output$final_dCwood_gCm2[,,ci95[1]])*1e-2*(1/nos_years)
     var6 = (grid_output$final_dCsom_gCm2[,,ci95[2]]-grid_output$final_dCsom_gCm2[,,ci95[1]])*1e-2*(1/nos_years)  
+    neutral_threshold = 0.01 # Neutral threshold 0.01 MgC/ha/yr -> 1 gC/m2/yr, equivalent to Trendy global NBP 0.1 PgC/yr scaled by land area (104 km2) and rounded        
     # Update information - what is the proportion of pixels we can assign source / sink / neutral too?
     print("=== Median of ratio of uncertainty to FLUX ===")
     sinkC = round(median(var4 / abs(var1), na.rm=TRUE), digits=2)
@@ -11007,20 +11045,20 @@ summary_plots<-function() {
     print(paste("...Wood C CI:Est = ",sourceC,sep=""))
     print(paste("...SOM C CI:Est = ",neutralC,sep=""))        
     print("=== Percentage of pixels > 95 % confident in source or sink ===")
-    print(" Note: Neutral defined as < 0.1 MgC/ha/yr and 95 % CI spanning zero")
+    print(" Note: Neutral defined as < 0.01 MgC/ha/yr and 95 % CI spanning zero")
     sinkC = 100*(length(which(var1 > 0 & grid_output$final_dCtotal_gCm2[,,ci95[1]] > 0)) / PROJECT$nosites)
     sourceC = 100*(length(which(var1 < 0 & grid_output$final_dCtotal_gCm2[,,ci95[2]] < 0)) / PROJECT$nosites)
-    neutralC = 100*(length(which(abs(var1) < 0.1 & grid_output$final_dCtotal_gCm2[,,ci95[2]] > 0 & grid_output$final_dCtotal_gCm2[,,ci95[1]] < 0)) / PROJECT$nosites) 
+    neutralC = 100*(length(which(abs(var1) < neutral_threshold & grid_output$final_dCtotal_gCm2[,,ci95[2]] > 0 & grid_output$final_dCtotal_gCm2[,,ci95[1]] < 0)) / PROJECT$nosites) 
     sinkC = round(sinkC,digits=2) ; sourceC = round(sourceC,digit=2) ; neutralC = round(neutralC,digits=2)
     print(paste("...Total C sink = ",sinkC," source = ",sourceC," neutral = ",neutralC,sep=""))
     sinkC = 100*(length(which(var2 > 0 & grid_output$final_dCwood_gCm2[,,ci95[1]] > 0)) / PROJECT$nosites)
     sourceC = 100*(length(which(var2 < 0 & grid_output$final_dCwood_gCm2[,,ci95[2]] < 0)) / PROJECT$nosites)
-    neutralC = 100*(length(which(abs(var2) < 0.1 & grid_output$final_dCwood_gCm2[,,ci95[2]] > 0 & grid_output$final_dCwood_gCm2[,,ci95[1]] < 0)) / PROJECT$nosites) 
+    neutralC = 100*(length(which(abs(var2) < neutral_threshold & grid_output$final_dCwood_gCm2[,,ci95[2]] > 0 & grid_output$final_dCwood_gCm2[,,ci95[1]] < 0)) / PROJECT$nosites) 
     sinkC = round(sinkC,digits=2) ; sourceC = round(sourceC,digit=2) ; neutralC = round(neutralC,digits=2)
     print(paste("...Wood C sink = ",sinkC," source = ",sourceC," neutral = ",neutralC,sep=""))
     sinkC = 100*(length(which(var3 > 0 & grid_output$final_dCsom_gCm2[,,ci95[1]] > 0)) / PROJECT$nosites)
     sourceC = 100*(length(which(var3 < 0 & grid_output$final_dCsom_gCm2[,,ci95[2]] < 0)) / PROJECT$nosites)
-    neutralC = 100*(length(which(abs(var3) < 0.1 & grid_output$final_dCsom_gCm2[,,ci95[2]] > 0 & grid_output$final_dCsom_gCm2[,,ci95[1]] < 0)) / PROJECT$nosites) 
+    neutralC = 100*(length(which(abs(var3) < neutral_threshold & grid_output$final_dCsom_gCm2[,,ci95[2]] > 0 & grid_output$final_dCsom_gCm2[,,ci95[1]] < 0)) / PROJECT$nosites) 
     sinkC = round(sinkC,digits=2) ; sourceC = round(sourceC,digit=2) ; neutralC = round(neutralC,digits=2)
     print(paste("...SOM C sink = ",sinkC," source = ",sourceC," neutral = ",neutralC,sep=""))
     rm(sinkC,sourceC,neutralC)

@@ -186,7 +186,8 @@ module CARBON_MODEL_MOD
     double precision, dimension(nodays,nodiags), intent(inout) :: DIAGS ! vector of ecosystem diagnostics
 
     ! declare local variables
-    double precision ::  tmp,infi &
+    double precision ::  tmp,infi, tmp1,tmp2,tmp3,tmp4 &
+                             ,S_k & ! The S_k = ln(100)/p42 ≈ 4.605/p42, where p42 is the supply per unit leaf area (x) value at which the allocation function (y) first reaches 0.99. 
                 ,available_labile & ! available labile for allocation (gC/m2)
                    ,transpiration & ! kgH2O/m2/day
                  ,soilevaporation & ! kgH2O/m2/day
@@ -361,10 +362,12 @@ module CARBON_MODEL_MOD
 
     ! load ACM-GPP-ET parameters
     mV%ceff = pars(11) ! Canopy efficiency (umolC/m2/s)
-                    ! This is in the full model the product of Nitrogen use efficiency (umolC/gN/m2leaf)
-                    ! and average foliar nitrogen gN/m2leaf
+                       ! This is in the full model the product of Nitrogen use efficiency (umolC/gN/m2leaf)
+                       ! and average foliar nitrogen gN/m2leaf
     ! Rooting parameters
     mV%root_k = pars(26) ; mV%max_depth = pars(27)
+    ! The S_k = ln(100)/p42 ≈ 4.605/p42, where p42 is the supply per unit leaf area (x) value at which the allocation function (y) first reaches 0.99. 
+    S_k = log(100d0) / pars(42) 
 
     ! assigning initial conditions
     POOLS(1,1) = pars(18) ! labile
@@ -702,13 +705,15 @@ module CARBON_MODEL_MOD
        ! calculate the minimum soil & root hydraulic resistance based on total
        ! fine root mass ! *2*2 => *RS*C->Bio
        mV%fine_root_biomass = max(min_root,POOLS(n,3)*2d0)
-       mV%root_biomass = mV%fine_root_biomass + max(min_root,POOLS(n,4)*pars(25)*2d0)
+       mV%root_biomass = max(min_root,POOLS(n,4)*pars(25)*2d0)
+       !mV%root_biomass = mV%fine_root_biomass + max(min_root,POOLS(n,4)*pars(25)*2d0)
        call calculate_Rtot(mV)
        ! Pass root~water~soil variables to output variable
-       DIAGS(n,8) = mV%root_reach ! Rooting depth (m)
-       DIAGS(n,10) = mV%wSWP      ! Soil water potential weighted by supply of water
-       DIAGS(n,11) = mV%rSWP      ! Soil water potential weighted by access water
-       DIAGS(n,12) = mV%Reff      ! Effective hydraulic resistance MPa.s.m2.mmol-1 H20
+       DIAGS(n,8) = mV%root_reach        ! Rooting depth (m)
+       DIAGS(n,10) = mV%wSWP             ! Soil water potential weighted by supply of water
+       DIAGS(n,11) = mV%rSWP             ! Soil water potential weighted by access water
+       DIAGS(n,12) = mV%Reff             ! Effective hydraulic resistance MPa.s.m2.mmol-1 H20
+       DIAGS(n,22) = mV%total_water_flux ! Total hydraulic flow from roots (mmolH2O.m-2.s-1)
 
        ! calculate radiation absorption and estimate stomatal conductance
        call calculate_stomatal_conductance(mV)
@@ -757,6 +762,16 @@ module CARBON_MODEL_MOD
        FLUXES(n,6) = (FLUXES(n,1)-FLUXES(n,3)-FLUXES(n,5))*pars(4)
        ! wood production (gC.m-2.day-1)
        FLUXES(n,7) = FLUXES(n,1)-FLUXES(n,3)-FLUXES(n,5)-FLUXES(n,6)
+
+       ! Estimate scaler for root water supply normalised per unit leaf area.
+       tmp = min(1d0,(mV%total_water_flux/mV%lai) / pars(43))
+       ! Use it to estimate the amount of wood allocation to be diverted to roots
+!print*,FLUXES(n,7) * (exp(-S_k * tmp )),FLUXES(n,7),(exp(-S_k * tmp ))
+!print*,mV%lai,POOLS(n,3),mV%total_water_flux/mV%lai,(exp(-S_k * tmp )),-S_k,pars(43)
+       tmp = FLUXES(n,7) * (exp(-S_k * tmp ))
+       ! Update allocations to fine roots and wood based on this
+       FLUXES(n,6) = FLUXES(n,6) + tmp ! Add to roots
+       FLUXES(n,7) = FLUXES(n,7) - tmp ! Subtract from wood
 
        ! Accumulate this time steps labile C (gC.m-2.day-1)
        available_labile = POOLS(n,1) + (FLUXES(n,5) * mV%days_per_step)
@@ -1239,7 +1254,7 @@ module CARBON_MODEL_MOD
             ! Intrinsic WUE optimisation
             ! Check that the water restricted water range brackets the root solution for the bisection
             iWUE_upper = find_gs_iWUE(mV%potential_conductance, mV) !; iWUE_lower = find_gs_iWUE(min_gs)
-            if ( iWUE_upper * find_gs_iWUE(min_gs, mV) > 0d0 ) then
+            if ( iWUE_upper * find_gs_iWUE(min_gs, mV) > 0d0 .and. mV%potential_conductance > mV%minimum_conductance ) then
                 ! Then both proposals indicate that photosynthesis
                 ! would be increased by greater opening of the stomata
                 ! and is therefore water is limiting!
@@ -2112,7 +2127,7 @@ module CARBON_MODEL_MOD
     ! local variables
     integer :: i, rooted_layer
 
-      type(model_working_variables) :: mV
+    type(model_working_variables) :: mV
     double precision :: transpiration_resistance,root_reach_local, &
                         slpa, mult, prev, exp_func!, root_depth_50, bonus
     double precision, dimension(nos_root_layers) :: Rcond_layer, &
@@ -2138,6 +2153,7 @@ module CARBON_MODEL_MOD
     !transpiration_resistance = gplant * exp(-(abs(SWP(1:nos_root_layers) - minlwp) / s1)**(s2))
     !transpiration_resistance = canopy_height / (transpiration_resistance * max(min_lai,lai))
     transpiration_resistance = canopy_height / (gplant * max(min_lai,mV%lai))
+    !transpiration_resistance = 0.3d0 / (gplant * max(min_lai,mV%lai))
 
     !!!!!!!!!!!
     ! calculate current steps soil hydraulic conductivity
@@ -2235,7 +2251,7 @@ module CARBON_MODEL_MOD
        exp_func = exp(-slpa * sum(mV%layer_thickness(1:i)))
        ! Calculate the difference in the integral between depths, i.e. the proportion of root in the current volume
        mult = prev - (1d0 - (1d0/(1d0+exp_func)) + (0.5d0 * exp_func))
-       ! Assign fine roo the the current layer...
+       ! Assign fine root the the current layer...
        root_mass(i) = mV%fine_root_biomass * mult
        ! and determine the associated amount of root
        root_length(i) = root_mass(i) * root_mass_length_coef_1
@@ -2501,8 +2517,8 @@ module CARBON_MODEL_MOD
        !!!!!!!!!!
 
        ! Estimate drythick for the current step
-       !drythick = max(min_drythick, top_soil_depth * max(0d0,(1d0 - (soil_waterfrac(1) / field_capacity(1)))))
-       mV%drythick = max(min_drythick, top_soil_depth * max(0d0,(1d0 - (mV%soil_waterfrac(1) / mV%porosity(1)))))
+       mV%drythick = max(min_drythick, top_soil_depth * max(0d0,(1d0 - (mV%soil_waterfrac(1) / mV%field_capacity(1)))))
+       !mV%drythick = max(min_drythick, top_soil_depth * max(0d0,(1d0 - (mV%soil_waterfrac(1) / mV%porosity(1)))))
        ! Soil surface (kgH2O.m-2.day-1)
        call calculate_soil_evaporation(Esoil_local, mV)
 
@@ -3674,11 +3690,11 @@ module CARBON_MODEL_MOD
 
     ! arguments
     integer, intent(in) :: root_layer
-    double precision, intent(in) :: root_length, &
-                                      root_mass, &
-                                         demand, &
-                                  root_reach_in, &
-                       transpiration_resistance
+    double precision, intent(in) :: root_length, & ! Fine root length in soil volume (m)
+                                      root_mass, & ! Fine root biomass (g/m2)
+                                         demand, & ! Hydraulic demand (MPa)
+                                  root_reach_in, & ! thickness of the rooting layer (m)
+                       transpiration_resistance    ! Resistance from above ground
     double precision, intent(out) :: Rtot_layer
 
     ! local arguments

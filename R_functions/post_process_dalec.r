@@ -495,7 +495,11 @@ assess_ensemble_fit_to_calibration_data<-function(states_all,parameters,drivers,
   ## Wood (gC/m2)
   obs_id = 19 ; unc_id = obs_id+1 ; lag_id = unc_id+1
   # If there is a prior assign it to the first timestep of the observation timeseries
-  if (drivers$parpriors[21] > 0) { drivers$obs[1,obs_id] = drivers$parpriors[21] ; drivers$obs[1,unc_id] = drivers$parpriorunc[21] }
+  if (drivers$parpriors[21] > 0) { 
+      drivers$obs[1,obs_id] = drivers$parpriors[21] 
+      drivers$obs[1,unc_id] = drivers$parpriorunc[21] 
+      drivers$obs[1,lag_id] = 0
+  }
   if (any(drivers$obs[,obs_id] != -9999) && any(check_list == "wood_gCm2")) {
       # Loop through time to assess model overlap with observations
       nobs = 0 ; states_all$wood_assim_data_overlap_fraction = 0
