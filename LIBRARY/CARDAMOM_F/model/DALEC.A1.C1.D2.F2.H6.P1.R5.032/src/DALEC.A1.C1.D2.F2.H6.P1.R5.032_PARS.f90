@@ -45,13 +45,11 @@ module MODEL_PARAMETERS
   public :: pars_info
 
   contains
-
   !
   !------------------------------------------------------------------
   !
-  subroutine pars_info
-    use MCMCOPT, only: PI
-
+  subroutine pars_info(PI)
+    
     ! Subroutine contains a list of parameter ranges for the model.
     ! These could or possibly should go into an alternate file which can be read in.
     ! This may improve the usability when it comes to reading these information
@@ -60,7 +58,14 @@ module MODEL_PARAMETERS
     implicit none
 
     ! NOTE: that these parameter ranges have been matched with Bloom's C code
-    ! 22/11/2019 - try not to lose this information as it is needed for comparability
+    ! 22/11/2019-try not to lose this information as it is needed for comparability
+
+    ! Arguments
+    type(PARINFO), intent(inout):: PI
+    
+    PI%npars = 37
+    if (.not. allocated(PI%parmin)) allocate(PI%parmin(PI%npars))
+    if (.not. allocated(PI%parmax)) allocate(PI%parmax(PI%npars))
 
     !
     ! declare parameters

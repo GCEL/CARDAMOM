@@ -139,7 +139,7 @@ cardamom_model_details <-function(modelname,specific_pft,ctessel_pft) {
     # Number of model parameters to be optimised
     nopools  = array(7,dim=c(length(ctessel_pft)))
     nopars   = array(37,dim=c(length(ctessel_pft)))
-    nofluxes = array(51,dim=c(length(ctessel_pft)))
+    nofluxes = array(53,dim=c(length(ctessel_pft)))
     nodiags  = array(24,dim=c(length(ctessel_pft)))
     cardamom_model_details=list(name="DALEC.A1.C1.D2.F2.H6.P1.R5.032",shortname="DALEC.32.",nopools=nopools,nofluxes=nofluxes,nomet=16,nopars=nopars,nodiags=nodiags)
   } else if (modelname == "DALEC.A4.C6.D2.F2.H3.P12.033" | modelname == "DALEC.33.") {
