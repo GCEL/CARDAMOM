@@ -365,7 +365,7 @@ module CARBON_MODEL_MOD
     POOLS(1,4) = pars(21) ! wood
     POOLS(1,5) = pars(22) ! litter
     POOLS(1,6) = pars(23) ! som
-    !POOLS(1,7) = assigned later ! soil water (0-10cm)
+    !POOLS(1,7) = assigned later ! soil water (0-30cm)
 
     ! Some time consuming variables we only want to set once
     if (.not.allocated(mV%deltat_1)) then !never used - initialize_model() is always called before carbon_model()
