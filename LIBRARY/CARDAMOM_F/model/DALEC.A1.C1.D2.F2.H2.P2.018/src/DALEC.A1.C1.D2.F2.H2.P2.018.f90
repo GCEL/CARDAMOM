@@ -2253,23 +2253,18 @@ module CARBON_MODEL_MOD
     if (mV%total_water_flux <= vsmall) then
         ! Set values for no water flow situation
         mV%uptake_fraction = (mV%layer_thickness(1:nos_root_layers) / sum(mV%layer_thickness(1:nos_root_layers)))
-        ! Estimate weighted soil water potential based on fractional extraction from soil layers
-        mV%wSWP = sum(mV%SWP(1:nos_root_layers) * mV%uptake_fraction(1:nos_root_layers))
-        ! rSWP based on the conductance due to the roots themselves.
-        ! However, similar to the wSWP we need a special case calculation 
-        ! when there is no extraction from the soil. Here we use the ratio of root mass itself.
-        mV%rSWP = sum(mV%SWP(1:rooted_layer) * (root_mass(1:rooted_layer) / sum(root_mass(1:rooted_layer))))
         mV%total_water_flux = 0d0
       else
         ! calculate weighted SWP and uptake fraction
         mV%uptake_fraction(1:nos_root_layers) = mV%water_flux_mmolH2Om2s(1:nos_root_layers) / mV%total_water_flux
-        ! Estimate weighted soil water potential based on fractional extraction from soil layers
-        mV%wSWP = sum(mV%SWP(1:nos_root_layers) * mV%uptake_fraction(1:nos_root_layers))
-        ! rSWP based on the conductance due to the roots themselves.
-        ! The idea being that the plant may hedge against growth based on the majority of the
-        ! profile being dry while not losing leaves within some toleration.
-        mV%rSWP = sum(mV%SWP(1:rooted_layer) * (Rcond_layer(1:rooted_layer) / sum(Rcond_layer(1:rooted_layer))))
     endif
+    ! Estimate weighted soil water potential based on fractional extraction from soil layers
+    mV%wSWP = sum(mV%SWP(1:nos_root_layers) * mV%uptake_fraction(1:nos_root_layers))
+    ! rSWP based on the conductance due to the roots themselves.
+    ! However, similar to the wSWP we need a special case calculation
+    ! when there is no extraction from the soil. Here we use the ratio of root mass itself.
+    mV%rSWP = sum(mV%SWP(1:rooted_layer) * (root_mass(1:rooted_layer) / sum(root_mass(1:rooted_layer))))
+
 
     ! and return
     return
