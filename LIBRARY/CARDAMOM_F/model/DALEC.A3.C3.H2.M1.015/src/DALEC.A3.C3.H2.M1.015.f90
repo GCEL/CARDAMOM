@@ -117,9 +117,10 @@ module CARBON_MODEL_MOD
   subroutine CARBON_MODEL(start,finish,met,pars,deltat,nodays,lat &
                          ,FLUXES,POOLS,DIAGS &
                          ,nopars,nomet,nopools,nofluxes,nodiags &
-                          ,mV)
+                         ,mV)
     use carbon_model_memory
-
+    use cardamom_structures, only: CI 
+    
     !
     ! The Data Assimilation Linked Ecosystem Carbon - CROP - BUCKET (DALEC_CROP_BUCKET) model.
     ! modified from Sus et al., (2010)
@@ -133,8 +134,6 @@ module CARBON_MODEL_MOD
     ! Version 2.0: 15/11/2018 - Addition of the BUCKET model via ACM2 to include the water cycle
     ! Version 2.1: 21/09/2023 - BUCKET updated to current DALEC.4. standard plus the addition of the Sellers RTM
      
-    use cardamom_structures, only: CI ! get former arguments: stock_seed_labile,DS_shoot,DS_root,fol_frac    &
-                         ! ,stem_frac,root_frac,DS_LRLV,LRLV,DS_LRRT,LRRT, from here (read-only) 
     implicit none
 
       type(model_working_variables) :: mV
@@ -3547,7 +3546,7 @@ module CARBON_MODEL_MOD
 
     implicit none
 
-      type(model_working_variables) :: mV
+    type(model_working_variables) :: mV
 
     double precision, dimension(:), intent(in) ::   DS_shoot, & !
                                                         DS_root, & !

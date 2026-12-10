@@ -1190,7 +1190,6 @@ module CARBON_MODEL_MOD
   !
   subroutine calculate_stomatal_conductance (mV)
     use carbon_model_memory
-
     use brent_zero, only: zbrent
 
     ! Determines an approximation of canopy scale stomatal conductance (gc)
@@ -1689,14 +1688,13 @@ module CARBON_MODEL_MOD
   !
   subroutine calculate_field_capacity (mV)
     use carbon_model_memory
-
     use brent_zero, only: zbrent
     
     ! field capacity calculations for saxton eqns !
 
     implicit none
 
-      type(model_working_variables) :: mV
+    type(model_working_variables) :: mV
 
     ! local variables..
     integer :: i
@@ -1709,7 +1707,6 @@ module CARBON_MODEL_MOD
        mV%field_capacity(i) = zbrent('water_retention:water_retention_saxton_eqns', &
                                    water_retention_saxton_eqns,mV, x1 , x2 , 0.001d0, 0d0 )
     enddo
-
 
   end subroutine calculate_field_capacity
   !
@@ -3180,7 +3177,7 @@ module CARBON_MODEL_MOD
 
     implicit none
 
-      type(model_working_variables) :: mV
+    type(model_working_variables) :: mV
 
     ! arguments
     double precision, dimension(nos_soil_layers) :: soil_frac_clay &
@@ -3221,7 +3218,7 @@ module CARBON_MODEL_MOD
 
     implicit none
 
-      type(model_working_variables) :: mV
+    type(model_working_variables) :: mV
 
     ! arguments
     double precision, intent(in) :: input_soilwater_frac ! initial soil water status as fraction of field capacity

@@ -35,8 +35,9 @@
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 
 module MODEL_PARAMETERS
-use samplers_shared, only: PARINFO
-use cardamom_structures, only: CI, crop_development_parameters
+
+  use samplers_shared, only: PARINFO
+  use cardamom_structures, only: CI, read_crop_development_parameters
 
   implicit none
 
@@ -47,7 +48,6 @@ use cardamom_structures, only: CI, crop_development_parameters
   public :: pars_info
 
   contains
-
   !
   !------------------------------------------------------------------
   !
@@ -239,9 +239,11 @@ use cardamom_structures, only: CI, crop_development_parameters
     PI%parmax(38) = 1.00d0
 
     ! Read in the crop type specific development file
-    call crop_development_parameters()
+    call read_crop_development_parameters(CI%stock_seed_labile,CI%DS_shoot,CI%DS_root,CI%fol_frac &
+                                         ,CI%stem_frac,CI%root_frac,CI%DS_LRLV,CI%LRLV,CI%DS_LRRT,CI%LRRT)
 
   end subroutine pars_info
+  !
   !------------------------------------------------------------------
   !
 end module MODEL_PARAMETERS

@@ -100,10 +100,9 @@ module CARBON_MODEL_MOD
   !
   subroutine CARBON_MODEL(start,finish,met,pars,deltat,nodays,lat &
                          ,FLUXES,POOLS,DIAGS & 
-                         ,nopars,nomet,nopools,nofluxes,nodiags &
-                         ,stock_seed_labile,DS_shoot,DS_root,fol_frac    &
-                         ,stem_frac,root_frac,DS_LRLV,LRLV,DS_LRRT,LRRT, mV)
+                         ,nopars,nomet,nopools,nofluxes,nodiags, mV)
     use carbon_model_memory
+    use cardamom_structures, only: CI 
 
     !
     ! The Data Assimilation Linked Ecosystem Carbon - CROP - BUCKET (DALEC.C3.M1.014) model.
@@ -114,9 +113,6 @@ module CARBON_MODEL_MOD
     ! This version was coded by T. Luke Smallman (t.l.smallman@ed.ac.uk)
     ! Version 1.0: 15/07/2014
     ! Version 2.0: 25/04/2024 - Integrated into CARDAMOM as substraction of BUCKET model
-
-    use cardamom_structures, only: CI ! get former arguments: stock_seed_labile,DS_shoot,DS_root,fol_frac    &
-                         ! ,stem_frac,root_frac,DS_LRLV,LRLV,DS_LRRT,LRRT, from here (read-only) 
 
     implicit none
 

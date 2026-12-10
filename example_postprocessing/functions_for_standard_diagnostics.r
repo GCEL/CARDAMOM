@@ -9464,7 +9464,7 @@ plot_clustering<-function() {
     png(file = paste(output_dir,"/",gsub("%","_",PROJECT$name),"_1-posterior:prior.png",sep=""), height = 2500, width = 5000, res = 300)
     # Set common plotting variables
     main_lab_cex = 0.8 ; main_lab_padj = +0.25 ; main_lab_adj = 0.5 ; legend_cex = 1.5
-    par(mfrow=c(6,6), mar=c(0.5,0.2,0.9,3.6),omi=c(0.01,0.21,0.01,0.01))
+    par(mfrow=c(7,7), mar=c(0.5,0.2,0.9,3.6),omi=c(0.01,0.21,0.01,0.01))
     for (p in seq(1, dim(posterior_prior)[3])) {
          tmp = round(mean(1-posterior_prior[,,p], na.rm=TRUE), digits=2)
          print(paste("=== P = ",p," 1-posterior:prior = ",tmp,"===",sep=""))
@@ -12793,14 +12793,16 @@ summary_plots<-function() {
     ## South temperate
     # Determine axes size
     yrange = range(as.vector(grid_output$agg_seasonal_south_temperate_lai_m2m2[2,,]), na.rm=TRUE)
-    # Create initial plot
-    plot(grid_output$agg_seasonal_south_temperate_lai_m2m2[2,,1], type="l", lwd=2, col = colour_choices_years[2], 
-         cex.main=1.3, cex.lab=1.2, cex.axis=1.2, ylim=yrange,
-         main = "South temperate (-60 > LAT < -30)", ylab = expression(paste("LAI (",m^2,m^-2,")",sep="")), xlab="Step of year")
-    # Loop through remaining years
-    for (y in seq(2, nos_years)) {
-         lines(grid_output$agg_seasonal_south_temperate_lai_m2m2[2,,y], col = colour_choices_years[y+1], lwd=2) 
-    }                   
+    if (any(is.infinite(yrange) == FALSE)) {
+        # Create initial plot
+        plot(grid_output$agg_seasonal_south_temperate_lai_m2m2[2,,1], type="l", lwd=2, col = colour_choices_years[2], 
+             cex.main=1.3, cex.lab=1.2, cex.axis=1.2, ylim=yrange,
+             main = "South temperate (-60 > LAT < -30)", ylab = expression(paste("LAI (",m^2,m^-2,")",sep="")), xlab="Step of year")
+        # Loop through remaining years
+        for (y in seq(2, nos_years)) {
+             lines(grid_output$agg_seasonal_south_temperate_lai_m2m2[2,,y], col = colour_choices_years[y+1], lwd=2) 
+        }                   
+    }
     ## South
     # Determine axes size
     yrange = range(as.vector(grid_output$agg_seasonal_south_lai_m2m2[2,,]), na.rm=TRUE)
@@ -12880,14 +12882,16 @@ summary_plots<-function() {
     ## South temperate
     # Determine axes size
     yrange = c(min(-0.1,min(as.vector(grid_output$agg_seasonal_south_temperate_wSWP_MPa[2,,]), na.rm=TRUE)),0)                
-    # Create initial plot
-    plot(grid_output$agg_seasonal_south_temperate_wSWP_MPa[2,,1], type="l", lwd=2, col = colour_choices_years[2], 
-         cex.main=1.3, cex.lab=1.2, cex.axis=1.2, ylim=yrange,
-         main = "South temperate (-60 > LAT < -30)", ylab = expression(paste("wSWP (MPa)",sep="")), xlab="Step of year")
-    # Loop through remaining years
-    for (y in seq(2, nos_years)) {
-         lines(grid_output$agg_seasonal_south_temperate_wSWP_MPa[2,,y], col = colour_choices_years[y+1], lwd=2) 
-    }                       
+    if (any(is.infinite(yrange) == FALSE)) {    
+        # Create initial plot
+        plot(grid_output$agg_seasonal_south_temperate_wSWP_MPa[2,,1], type="l", lwd=2, col = colour_choices_years[2], 
+             cex.main=1.3, cex.lab=1.2, cex.axis=1.2, ylim=yrange,
+             main = "South temperate (-60 > LAT < -30)", ylab = expression(paste("wSWP (MPa)",sep="")), xlab="Step of year")
+        # Loop through remaining years
+        for (y in seq(2, nos_years)) {
+             lines(grid_output$agg_seasonal_south_temperate_wSWP_MPa[2,,y], col = colour_choices_years[y+1], lwd=2) 
+        }                       
+    }
     ## South
     # Determine axes size
     yrange = c(min(-0.1,min(as.vector(grid_output$agg_seasonal_south_wSWP_MPa[2,,]), na.rm=TRUE)),0)                    

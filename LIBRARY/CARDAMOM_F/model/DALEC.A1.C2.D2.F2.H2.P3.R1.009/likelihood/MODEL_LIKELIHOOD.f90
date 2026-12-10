@@ -632,7 +632,7 @@ module model_likelihood_module
 
          !! 
          ! NOTES: 
-         ! 1) When dealing with known aggregadin forest sites comment out fine root, and dead organic matter pools
+         ! 1) When dealing with known aggregading forest sites comment out fine root, and dead organic matter pools
          ! 2) 
          !!
 
@@ -659,16 +659,16 @@ module model_likelihood_module
 !            EDC2 = 0d0 ; EDCD%PASSFAIL(40+n-1) = 0
 !        end if
         ! Fine root pool, note that in CDEA EDCs Fin has already been multiplied by time step
-!        n = 3
-!        ! Restrict mean rates of increase
-!        if (abs(log(Fin(n)/Fout(n))) > EQF2) then
-!            EDC2 = 0d0 ; EDCD%PASSFAIL(30+n-1) = 0
-!        end if
-!        ! Restrict rates from deviating unrealistically from the mean
-!        if ( abs( abs(log(Fin_yr1(n)/Fout_yr1(n))) - &
-!                  abs(log(Fin(n)/Fout(n))) ) > C_etol ) then
-!            EDC2 = 0d0 ; EDCD%PASSFAIL(40+n-1) = 0
-!        end if
+        n = 3
+        ! Restrict mean rates of increase
+        if (abs(log(Fin(n)/Fout(n))) > EQF2) then
+            EDC2 = 0d0 ; EDCD%PASSFAIL(30+n-1) = 0
+        end if
+        ! Restrict rates from deviating unrealistically from the mean
+        if ( abs( abs(log(Fin_yr1(n)/Fout_yr1(n))) - &
+                  abs(log(Fin(n)/Fout(n))) ) > C_etol ) then
+            EDC2 = 0d0 ; EDCD%PASSFAIL(40+n-1) = 0
+        end if
 !        ! Wood pool hack, note that in CDEA EDCs Fin has already been multiplied by time step
 !        n = 4
 !        if (abs(log(Fin(n)/Fout(n))) > EQF2) then

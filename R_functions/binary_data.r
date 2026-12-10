@@ -718,7 +718,11 @@ binary_data<-function(met,OBS,file,EDC,lat_degrees,ctessel_pft,modelname,paramet
 #          PARPRIORS[27] = 1.0                              ; PARPRIORUNC[27] = 0.5 # Maximum rooting depth prior, 
 #                                                                                   # based on median from Fan et al., (2017) 
 #                                                                                   # https://www.pnas.org/doi/epdf/10.1073/pnas.1712381114
+          #PARPRIORS[28] = 0.87                             ; PARPRIORUNC[28] = 0.41 # Resilience factor
+          #PARPRIORS[29] = 0.5                              ; PARPRIORUNC[29] = 0.25 # Foliar combustion completeness
+          #PARPRIORS[30] = 0.1                              ; PARPRIORUNC[30] = 0.25 # Root / wood combustion completeness
           PARPRIORS[31] = 0.01                             ; PARPRIORUNC[31] = 0.05 # Soil combustion completeness
+          #PARPRIORS[32] = 0.25                             ; PARPRIORUNC[32] = 0.25 # Foliage + root litter combustion completeness
           PARPRIORS[34] = min(MET[,10]+273.15)             ; PARPRIORUNC[34] = 30 # Temperature at which foliage fully limited (K)
           PARPRIORS[35] = max(MET[,10]+273.15)             ; PARPRIORUNC[35] = 30 # Temperature at which foliage non-limited (K)
           # Other priors
@@ -735,13 +739,13 @@ binary_data<-function(met,OBS,file,EDC,lat_degrees,ctessel_pft,modelname,paramet
               OBSMAT[,54] = -9999            # Lag period over which to average  (steps)          
           }
           # Hack to remove LAI observations out of growing season for high LCA areas
-          if (PARPRIORS[17] > 100) {
-#              if (lat_degrees > 50) {
-                  filter = which(MET[,6] < 175 | MET[,6] > 250)
-                  OBSMAT[filter,4]  = -9999 ; OBSMAT[filter,5]  = -9999 # Filter LAI estimates
-                  OBSMAT[filter,34] = -9999 ; OBSMAT[filter,35] = -9999 # Filter fAPAR estimates
-#              }
-          }                    
+#          if (PARPRIORS[17] > 100) {
+##              if (lat_degrees > 50) {
+#                  filter = which(MET[,6] < 175 | MET[,6] > 250)
+#                  OBSMAT[filter,4]  = -9999 ; OBSMAT[filter,5]  = -9999 # Filter LAI estimates
+#                  OBSMAT[filter,34] = -9999 ; OBSMAT[filter,35] = -9999 # Filter fAPAR estimates
+##              }
+#          }                    
       } else if (modelname == "DALEC.A1.C2.D2.F2.H1.P4.R2.010") {
           PARPRIORS[10] = OBS$RhetQ10                      ; PARPRIORUNC[10] = OBS$RhetQ10_unc #; PARPRIORWEIGHT[10] = 1 # Heterotrophic exponential temperature response (Q10 = 1.4, Hashimoto et al., 2015; doi:10.5194/bg-12-4121-2015)
           PARPRIORS[11] = 0.2764618                        ; PARPRIORUNC[11] = 0.2014871 # log10 avg foliar N (gN.m-2)

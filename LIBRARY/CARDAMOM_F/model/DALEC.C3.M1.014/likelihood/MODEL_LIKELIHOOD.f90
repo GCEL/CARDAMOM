@@ -42,8 +42,7 @@ module model_likelihood_module
   private
 
   ! which to make open
-  public :: model_likelihood, find_edc_initial_values, &
-            sub_model_likelihood, sqrt_model_likelihood, log_model_likelihood
+  public :: model_likelihood, scaled_model_likelihood, edc_model_likelihood, model_sanity_check, sanity_check
 
   ! declare needed types
   type EDCDIAGNOSTICS
@@ -61,119 +60,11 @@ module model_likelihood_module
   !
   !------------------------------------------------------------------
   !
-  subroutine find_edc_initial_values
-    use MCMCOPT, only: PI, MCOUT, MCO
-    use cardamom_structures, only: DATAin ! will need to change due to circular dependance
-    use cardamom_io, only: restart_flag
-    use MHMCMC_MODULE, only: MHMCMC
-
-    ! subroutine deals with the determination of initial parameter and initial
-    ! conditions which are consistent with EDCs
-
-    implicit none
-
-    ! declare local variables
-    integer :: n, counter_local, EDC_iter
-    double precision :: PEDC, PEDC_prev, ML, ML_prior, P_target
-    double precision, dimension(PI%npars+1) :: EDC_pars
-
-    ! set MCMC options needed for EDC run
-    MCO%APPEND = 0
-    MCO%nADAPT = 500
-    MCO%fADAPT = 1d0
-    MCO%nOUT = 100000
-    MCO%nPRINT = 0
-    MCO%nWRITE = 0
-    ! the next two lines ensure that parameter inputs are either given or
-    ! entered as -9999
-    MCO%randparini = .true.
-    MCO%returnpars = .true.
-    MCO%fixedpars  = .true. ! TLS: changed from .false. for testing 16/12/2019
-
-    ! Set initial priors to vector...
-    PI%parini(1:PI%npars) = DATAin%parpriors(1:PI%npars)
-    ! ... and assume we need to find random parameters
-    PI%parfix = 0
-    ! Target likelihood allows for controlling when the MCMC will stop
-    P_target = 0d0
-
-    ! if the prior is not missing and we have not told the edc to be random
-    ! keep the value
-!    do n = 1, PI%npars
-!       if (PI%parini(n) /= -9999d0 .and. DATAin%edc_random_search < 1) PI%parfix(n) = 1
-!    end do ! parameter loop
-
-    ! set the parameter step size at the beginning
-    PI%parvar = 1d0 ; PI%Nparvar = 0d0
-    PI%use_multivariate = .false.
-    ! Covariance matrix cannot be set to zero therefore set initial value to a
-    ! small positive value along to variance access
-    PI%covariance = 0d0 ; PI%mean_par = 0d0 ; PI%cov = .false.
-    do n = 1, PI%npars
-       PI%covariance(n,n) = 1d0
-    end do
-
-    ! if this is not a restart run, i.e. we do not already have a starting
-    ! position we must being the EDC search procedure to find an ecologically
-    ! consistent initial parameter set
-    if (.not. restart_flag) then
-
-        ! set up edc log likelihood for MHMCMC initial run
-        PEDC_prev = -1000d0 ; PEDC = -1d0 ; counter_local = 0
-        do while (PEDC < 0d0)
-
-           write(*,*)"Beginning EDC search attempt"
-           ! call the MHMCMC directing to the appropriate likelihood
-           call MHMCMC(P_target,model_likelihood,edc_model_likelihood)
-
-           ! store the best parameters from that loop
-           PI%parini(1:PI%npars) = MCOUT%best_pars(1:PI%npars)
-           ! turn off random selection for initial values
-           MCO%randparini = .false.
-
-           ! call edc likelihood function to get final edc probability
-           call edc_model_likelihood(PI%parini,PEDC,ML_prior)
-
-           ! keep track of attempts
-           counter_local = counter_local + 1
-           ! periodically reset the initial conditions
-           if (PEDC < 0d0 .and. PEDC <= PEDC_prev .and. counter_local > 5) then
-               ! Reset the previous EDC likelihood score
-               PEDC_prev = -1000d0
-               ! Reset parameters back to default
-               PI%parini(1:PI%npars) = DATAin%parpriors(1:PI%npars)
-               ! reset to select random starting point
-               MCO%randparini = .true.
-               ! reset the parameter step size at the beginning of each attempt
-               PI%parvar = 1d0 ; PI%Nparvar = 0d0
-               ! Covariance matrix cannot be set to zero therefore set initial value to a
-               ! small positive value along to variance access
-               PI%covariance = 0d0 ; PI%mean_par = 0d0 ; PI%cov = .false.
-               PI%use_multivariate = .false.
-               do n = 1, PI%npars
-                  PI%covariance(n,n) = 1d0
-               end do
-           else
-               PEDC_prev = PEDC
-           endif
-
-        end do ! for while condition
-
-    endif ! if for restart
-
-    ! reset so that currently saved parameters will be used
-    ! starting point in main MCMC
-    PI%parfix(1:PI%npars) = 0
-    MCOUT%best_pars = 0d0
-
-  end subroutine find_edc_initial_values
-  !
-  !------------------------------------------------------------------
-  !
-  subroutine edc_model_likelihood(PARS, ML_obs_out, ML_prior_out)
+  subroutine edc_model_likelihood(PARS, ML_obs_out, ML_prior_out, thread_id)
     use cardamom_structures, only: DATAin
-    use MCMCOPT, only: PI
-    use CARBON_MODEL_MOD, only: carbon_model
+    use model_shared, only: PI
+    use carbon_model_mod, only: carbon_model
+    use carbon_model_memory, only: mVs
 
     ! Model likelihood function specifically intended for the determination of
     ! appropriate initial parameter choices, consistent with EDCs
@@ -188,6 +79,14 @@ module model_likelihood_module
     ! declare local variables
     integer ::  n
     double precision :: tot_exp, ML, EDC1, EDC2, infini
+    
+    integer, intent(in), optional:: thread_id
+
+    type (EDCDIAGNOSTICS) :: EDCD
+
+    double precision,dimension(datain%nodays, datain%nofluxes)::  M_FLUXES
+    double precision, dimension((DATAin%nodays+1), DATAin%nopools):: M_POOLS
+    double precision,dimension(datain%nodays, datain%nodiags)::  M_DIAGS
 
     ! if == 0 EDCs are checked only until the first failure occurs
     ! if == 1 then all EDCs are checked irrespective of whether or not one has failed
@@ -196,27 +95,24 @@ module model_likelihood_module
 
     ! Perform a more aggressive sanity check which compares the bulk difference
     ! in all fluxes and pools from multiple runs of the same parameter set
-    if (.not.sanity_check) call model_sanity_check(PI%parini)
+    if (.not.sanity_check) call model_sanity_check(PARS, thread_id)
 
     ! call EDCs which can be evaluated prior to running the model
-    call assess_EDC1(PARS,PI%npars,DATAin%meantemp, DATAin%meanrad,EDC1)
+    call assess_EDC1(PARS,PI%npars,DATAin%meantemp, DATAin%meanrad,EDC1, EDCD)
 
     ! next need to run the model itself
-    call CARBON_MODEL(1,DATAin%nodays,DATAin%MET,PARS,DATAin%deltat &
+    call carbon_model(1,DATAin%nodays,DATAin%MET,PARS,DATAin%deltat &
                      ,DATAin%nodays,DATAin%LAT &
                      ,M_FLUXES,M_POOLS,M_DIAGS &
-                     ,DATAin%nopars,DATAin%nomet,DATAin%nopools     &
-                     ,DATAin%nofluxes,DATAin%nodiags                &
-                     ,PI%stock_seed_labile,PI%DS_shoot,PI%DS_root   &
-                     ,PI%fol_frac,PI%stem_frac,PI%root_frac,PI%DS_LRLV&
-                     ,PI%LRLV,PI%DS_LRRT,PI%LRRT)
+                     ,DATAin%nopars,DATAin%nomet,DATAin%nopools &
+                     ,DATAin%nofluxes,DATAin%nodiags, mVs(thread_id))
 
     ! assess post running EDCs
     call assess_EDC2(PI%npars,DATAin%nomet,DATAin%nofluxes,DATAin%nopools  &
                     ,DATAin%nodays,DATAin%nodiags,DATAin%deltat            &
                     ,DATAin%steps_per_year,PI%parmax,PARS,DATAin%MET       &
                     ,M_POOLS,M_FLUXES,M_DIAGS         &
-                    ,DATAin%meantemp,EDC2)
+                    ,DATAin%meantemp,EDC2, EDCD)
 
     ! calculate the likelihood
     tot_exp = sum(1d0-EDCD%PASSFAIL(1:EDCD%nedc))
@@ -237,10 +133,11 @@ module model_likelihood_module
   !
   !------------------------------------------------------------------
   !
-  subroutine model_sanity_check(PARS)
+  subroutine model_sanity_check(PARS, thread_id)
     use cardamom_structures, only: DATAin
-    use MCMCOPT, only: PI
+    use model_shared, only: PI
     use carbon_model_mod, only: carbon_model
+    use carbon_model_memory, only: mVs
 
     ! Carries out multiple carbon model iterations using the same parameter set
     ! to ensure that model outputs are consistent between iterations, i.e. that
@@ -259,27 +156,24 @@ module model_likelihood_module
     double precision, dimension(DATAin%nodays,DATAin%nodiags) :: local_diags
     double precision :: pool_error, flux_error, diags_error
 
+    integer, intent(in), optional:: thread_id
+    double precision,dimension(datain%nodays, datain%nofluxes)::  M_FLUXES
+    double precision, dimension((DATAin%nodays+1), DATAin%nopools):: M_POOLS
+    double precision,dimension(datain%nodays, datain%nodiags)::  M_DIAGS
+
     ! Run model
 
     ! next need to run the model itself
     call carbon_model(1,DATAin%nodays,DATAin%MET,PARS,DATAin%deltat &
                      ,DATAin%nodays,DATAin%LAT &
                      ,M_FLUXES,M_POOLS,M_DIAGS &
-                     ,DATAin%nopars,DATAin%nomet,DATAin%nopools     &
-                     ,DATAin%nofluxes,DATAin%nodiags                &
-                     ,PI%stock_seed_labile,PI%DS_shoot,PI%DS_root   &
-                     ,PI%fol_frac,PI%stem_frac,PI%root_frac,PI%DS_LRLV&
-                     ,PI%LRLV,PI%DS_LRRT,PI%LRRT)
-
+                     ,DATAin%nopars,DATAin%nomet,DATAin%nopools &
+                     ,DATAin%nofluxes,DATAin%nodiags, mVs(thread_id))
     call carbon_model(1,DATAin%nodays,DATAin%MET,PARS,DATAin%deltat &
                      ,DATAin%nodays,DATAin%LAT &
                      ,local_fluxes,local_pools,local_diags &
-                     ,DATAin%nopars,DATAin%nomet,DATAin%nopools     &
-                     ,DATAin%nofluxes,DATAin%nodiags                &
-                     ,PI%stock_seed_labile,PI%DS_shoot,PI%DS_root   &
-                     ,PI%fol_frac,PI%stem_frac,PI%root_frac,PI%DS_LRLV&
-                     ,PI%LRLV,PI%DS_LRRT,PI%LRRT)
-
+                     ,DATAin%nopars,DATAin%nomet,DATAin%nopools &
+                     ,DATAin%nofluxes,DATAin%nodiags, mVs(thread_id))
     ! Compare outputs
     flux_error = sum(abs(M_FLUXES - local_fluxes))
     pool_error = sum(abs(M_POOLS - local_pools))
@@ -312,7 +206,7 @@ module model_likelihood_module
   !
   !------------------------------------------------------------------
   !
-  subroutine assess_EDC1(PARS, npars, meantemp, meanrad, EDC1)
+  subroutine assess_EDC1(PARS, npars, meantemp, meanrad, EDC1, EDCD)
 
     ! the first of two subroutine to assess current parameters for passing
     ! realism tests for crop
@@ -326,6 +220,7 @@ module model_likelihood_module
     double precision, dimension(npars), intent(in) :: PARS ! current parameter set
     double precision, intent(in) :: meantemp & ! mean temperature (k)
                                    ,meanrad    ! mean radiation (MJ.m-2.day-1)
+    type (EDCDIAGNOSTICS), intent(inout) :: EDCD
 
     ! declare local variables
     integer :: n, DIAG
@@ -360,8 +255,7 @@ module model_likelihood_module
 
     ! for development: Tmin should be < topt and topt should be < tmax
     if ((EDC1 == 1 .or. DIAG == 1) .and. (pars(26) > pars(28) &
-                                     .or. pars(28) > pars(27) &
-                                     .or. pars(26) > pars(27))) then
+                                     .or. pars(28) > pars(27))) then
         EDC1 = 0d0 ; EDCD%PASSFAIL(4) = 0
     endif
 
@@ -374,8 +268,7 @@ module model_likelihood_module
 
     ! for vernalisation: Tmin < Topt < Tmax
     if ((EDC1 == 1 .or. DIAG == 1) .and. (pars(29) > pars(31) &
-                                     .or. pars(31) > pars(30) &
-                                     .or. pars(29) > pars(30))) then
+                                     .or. pars(31) > pars(30))) then
         EDC1 = 0d0 ; EDCD%PASSFAIL(6) = 0
     endif
 
@@ -393,19 +286,25 @@ module model_likelihood_module
         EDC1 = 0d0 ; EDCD%PASSFAIL(8) = 0
     endif
 
+!    ! CN ratio of leaf should also be between 95CI of trait database values
+!    ! Kattge et al (2011)
+!    ! NOTE current formulation not valid due to canopy N now being dynamics with the N~dilution model
+!    tmp = (pars(17)/(10d0**pars(11)))
+!    if ((EDC1 == 1 .or. DIAG == 1) .and. (tmp > 43.76895d0 .or. tmp < 10.82105d0)) then
+!       EDC1=0 ; EDCD%PASSFAIL(9) = 0
+!    endif
+
     ! could and probably should add some more
     
   end subroutine assess_EDC1
   !
   !------------------------------------------------------------------
   !
-  subroutine assess_EDC2(npars,nomet,nofluxes,nopools,nodays,nodiags &
-                        ,deltat,steps_per_year,parmax,pars,met &
-                        ,M_POOLS,M_FLUXES,M_DIAGS &
-                        ,meantemp,EDC2)
+  subroutine assess_EDC2(npars,nomet,nofluxes,nopools,nodays,nodiags,deltat,steps_per_year &
+                        ,parmax,pars,met,M_POOLS,M_FLUXES,M_DIAGS &
+                        ,meantemp,EDC2, EDCD)
 
     use cardamom_structures, only: DATAin
-    use CARBON_MODEL_MOD, only: resp_rate_temp_coeff,linear_model_gradient
 
     ! the second of two subroutines for assessing current parameters for passing
     ! realism tests for crop ecosystems
@@ -431,6 +330,7 @@ module model_likelihood_module
                                    ,meantemp                      ! site mean temperature (oC)
 
     double precision, intent(out) :: EDC2 ! the response flag for the dynamical set of EDCs
+    type (EDCDIAGNOSTICS), intent(inout) :: EDCD
 
     ! declare local variables
     integer :: n, nn, nnn, DIAG, no_years, y, PEDC, &
@@ -452,7 +352,8 @@ module model_likelihood_module
                                    EQF10 = log(10d0), &
                                    EQF15 = log(15d0), &
                                    EQF20 = log(20d0), &
-                                  C_etol = 0.20d0       ! 0.20d0 lots of AGB !0.10d0 global / site more data !0.05d0 global 1 or 2 AGB estimates
+                                  C_etol = 0.20d0,    & ! 0.20d0 lots of AGB !0.10d0 global / site more data !0.05d0 global 1 or 2 AGB estimates
+                                H2O_etol = 0.10         !
 
     ! Work out how many completed years there are in the system
     no_years = int(nint(sum(deltat)/365.25d0))
@@ -473,13 +374,27 @@ module model_likelihood_module
           FT(fl) = sum(M_FLUXES(io_start:io_finish,fl)*deltat(io_start:io_finish))
           FT_yr1(fl) = sum(M_FLUXES((steps_per_year+1):(steps_per_year*2),fl)*deltat((steps_per_year+1):(steps_per_year*2)))
           FT_yr2(fl) = FT_yr1(fl)
-       end do                       
+       end do    
+       ! Specific calculation of transpiration extraction from the soil surface layer
+       fl = 38 ! transpiration multiplied by ...
+       fs = 45 ! ...fraction of transpiration extracted from 1st rooting layer (the soil surface)
+       FT(fl) = sum(M_FLUXES(io_start:io_finish,fl)*M_FLUXES(io_start:io_finish,fs)*deltat(io_start:io_finish))
+       FT_yr1(fl) = sum(M_FLUXES(1:steps_per_year,fl)*M_FLUXES(1:steps_per_year,fs)*deltat(1:steps_per_year))
+       FT_yr2(fl) = FT_yr1(fl)                       
     else 
        do fl = 1, nofluxes
           FT(fl) = sum(M_FLUXES(io_start:io_finish,fl)*deltat(io_start:io_finish))
           FT_yr1(fl) = sum(M_FLUXES((steps_per_year+1):(steps_per_year*2),fl)*deltat((steps_per_year+1):(steps_per_year*2)))
           FT_yr2(fl) = sum(M_FLUXES(((steps_per_year*2)+1):(steps_per_year*3),fl)*deltat(((steps_per_year*2)+1):(steps_per_year*3)))
        end do
+       ! Specific calculation of transpiration extraction from the soil surface layer
+       fl = 38 ! transpiration multiplied by ...
+       fs = 45 ! ...fraction of transpiration extracted from 1st rooting layer (the soil surface)
+       FT(fl) = sum(M_FLUXES(io_start:io_finish,fl)*M_FLUXES(io_start:io_finish,fs)*deltat(io_start:io_finish))
+       FT_yr1(fl) = sum(M_FLUXES(1:steps_per_year,fl)*M_FLUXES(1:steps_per_year,fs)*deltat(1:steps_per_year))
+       FT_yr2(fl) = sum(M_FLUXES((steps_per_year+1):(steps_per_year*2),fl) & 
+                       *M_FLUXES((steps_per_year+1):(steps_per_year*2),fs) &
+                       *deltat((steps_per_year+1):(steps_per_year*2)))
     end if 
 
     ! Get total in and out for each dead organic matter pool
@@ -498,6 +413,14 @@ module model_likelihood_module
     Fout_yr1(6) = FT_yr1(14)
     Fin_yr2(6)  = FT_yr2(15)
     Fout_yr2(6) = FT_yr2(14)
+    ! Surface water pool (0-30cm)
+    ! 44 = infiltrated, 39 = soil evaporation, 38 = transpiration from top soil, 43 = drainage from top soil
+    Fin(8)  = FT(44) 
+    Fout(8) = FT(39)+FT(38)+FT(43) 
+    Fin_yr1(8)  = FT_yr1(44) 
+    Fout_yr1(8) = FT_yr1(39)+FT_yr1(38)+FT_yr1(43) 
+!    Fin_yr2(8)  = FT_yr2(44)
+!    Fout_yr2(8) = FT_yr2(39)+FT_yr2(38)+FT_yr2(43)
 
     if (EDC2 == 1 .or. DIAG == 1) then
 
@@ -532,6 +455,26 @@ module model_likelihood_module
            end if
         end do
 
+        ! Water pool(s)
+        n = 8  ! surface water pool
+        ! Restrict rates of increase
+        if (abs(log(Fin(n)/Fout(n))) > EQF2) then
+            EDC2 = 0d0 ; EDCD%PASSFAIL(13+n-1) = 0
+        end if
+        ! Restrict rates from deviating unrealistically from the mean
+!        if ( abs(abs(log((Fin_yr1(n)+Fin_yr2(n))/(Fout_yr1(n)+Fout_yr2(n)))) - &
+!                 abs(log(Fin(n)/Fout(n))) ) > EQF1_5 ) then
+!             EDC2 = 0d0 ; EDCD%PASSFAIL(20+n-1) = 0
+!        end if
+        if ( abs( abs(log(Fin_yr1(n)/Fout_yr1(n))) - &
+                  abs(log(Fin(n)/Fout(n))) ) > H2O_etol ) then
+            EDC2 = 0d0 ; EDCD%PASSFAIL(20+n-1) = 0
+        end if
+!        ! Restrict exponential behaviour at initialisation
+!        if (abs(abs(log(Fin_yr1(n)/Fout_yr1(n))) - abs(log(Fin_yr2(n)/Fout_yr2(n)))) > H2O_etol) then
+!            EDC2 = 0d0 ; EDCD%PASSFAIL(20+n-1) = 0
+!        end if
+
     end if ! EDC2 == 1 .or. DIAG == 1
 
     ! we know that the crop model should produce some yield - therefore we
@@ -544,9 +487,15 @@ module model_likelihood_module
     !  EDC2 = 0d0 ; EDCD%PASSFAIL(18) = 0
     !endif
 
+    ! The mean annual carbon stock change for soils is unlikely to be >200 gC/m2/yr
+    ! an informed guess.
+    if ((EDC2 == 1 .or. DIAG == 1) .and. abs((M_POOLS(nodays,6)-M_POOLS(1,6))/dble(DATAin%nos_years)) > 200d0) then
+        EDC2 = 0d0 ; EDCD%PASSFAIL(30) = 0
+    end if
+
     ! We should assume all crops get somewhere close to maturity (2.0)
-    if ((EDC2 == 1 .or. DIAG == 1) .and. maxval(M_DIAGS(1:nodays,3)) < 1.9) then
-        EDC2 = 0d0 ; EDCD%PASSFAIL(19) = 0
+    if ((EDC2 == 1 .or. DIAG == 1) .and. maxval(M_DIAGS(1:nodays,13)) < 1.9) then
+        EDC2 = 0d0 ; EDCD%PASSFAIL(31) = 0
     endif
 
     !
@@ -573,7 +522,6 @@ module model_likelihood_module
       end do
 
     end if ! min pool assessment
-
 
   end subroutine assess_EDC2
   !
@@ -708,9 +656,10 @@ module model_likelihood_module
   !
   !------------------------------------------------------------------
   !
-  subroutine model_likelihood(PARS,ML_obs_out,ML_prior_out)
-    use MCMCOPT, only:  PI
+  subroutine model_likelihood(PARS,ML_obs_out,ML_prior_out, thread_id)
+    use model_shared, only:  PI
     use carbon_model_mod, only: carbon_model
+    use carbon_model_memory, only: mVs
     use cardamom_structures, only: DATAin
 
     ! this subroutine is responsible, under normal circumstances for the running
@@ -728,6 +677,12 @@ module model_likelihood_module
     ! declare local variables
     double precision :: EDC1, EDC2
 
+    type(EDCDIAGNOSTICS) :: EDCD
+    integer, intent(in), optional:: thread_id
+    double precision,dimension(datain%nodays, datain%nofluxes)::  M_FLUXES
+    double precision, dimension((DATAin%nodays+1), DATAin%nopools):: M_POOLS
+    double precision,dimension(datain%nodays, datain%nodiags)::  M_DIAGS
+
     ! initial values
     ML_obs_out = 0d0 ; ML_prior_out = 0d0 ; EDC1 = 1d0 ; EDC2 = 1d0
     ! if == 0 EDCs are checked only until the first failure occurs
@@ -736,7 +691,7 @@ module model_likelihood_module
 
     if (DATAin%EDC == 1) then
         ! call EDCs which can be evaluated prior to running the model
-        call assess_EDC1(PARS,PI%npars,DATAin%meantemp, DATAin%meanrad,EDC1)
+        call assess_EDC1(PARS,PI%npars,DATAin%meantemp, DATAin%meanrad,EDC1, EDCD)
 
         ! update the likelihood score based on EDCs driving total rejection
         ! proposed parameters
@@ -748,11 +703,8 @@ module model_likelihood_module
     call carbon_model(1,DATAin%nodays,DATAin%MET,PARS,DATAin%deltat &
                      ,DATAin%nodays,DATAin%LAT                      &
                      ,M_FLUXES,M_POOLS,M_DIAGS &
-                     ,DATAin%nopars,DATAin%nomet,DATAin%nopools     &
-                     ,DATAin%nofluxes,DATAin%nodiags                &
-                     ,PI%stock_seed_labile,PI%DS_shoot,PI%DS_root   &
-                     ,PI%fol_frac,PI%stem_frac,PI%root_frac,PI%DS_LRLV&
-                     ,PI%LRLV,PI%DS_LRRT,PI%LRRT)
+                     ,DATAin%nopars,DATAin%nomet,DATAin%nopools &
+                     ,DATAin%nofluxes,DATAin%nodiags, mVs(thread_id))
 
     ! if first set of EDCs have been passed, move on to the second
     if (DATAin%EDC == 1) then
@@ -761,7 +713,7 @@ module model_likelihood_module
                         ,DATAin%nodays,DATAin%nodiags,DATAin%deltat            &
                         ,DATAin%steps_per_year,PI%parmax,PARS,DATAin%MET       &
                         ,M_POOLS,M_FLUXES,M_DIAGS         &
-                        ,DATAin%meantemp,EDC2)                        
+                        ,DATAin%meantemp,EDC2, EDCD)
 
         ! Add EDC2 log-likelihood to absolute accept reject...
         ML_obs_out = ML_obs_out + log(EDC2)
@@ -771,17 +723,18 @@ module model_likelihood_module
     ! We always want this
     ML_prior_out = likelihood_p(PI%npars,DATAin%parpriors,DATAin%parpriorunc,DATAin%parpriorweight,PARS)
     ! Calculate log-likelihood of model compared to obs
-    call calc_obs_likelihoods(ML_obs_out)
+    call calc_obs_likelihoods(ML_obs_out, M_POOLS, M_FLUXES, M_DIAGS)
     ! Calculate log-likelihood of 'other priors'
-    call calc_other_likelihoods(ML_obs_out)
+    call calc_other_likelihoods(ML_obs_out, M_POOLS, M_FLUXES, M_DIAGS)
 
   end subroutine model_likelihood
   !
   !------------------------------------------------------------------
-  !  
-  subroutine scaled_model_likelihood(PARS,ML_obs_out,ML_prior_out)
-    use MCMCOPT, only:  PI
+  !
+  subroutine scaled_model_likelihood(PARS,ML_obs_out,ML_prior_out, thread_id)
+    use model_shared, only:  PI
     use carbon_model_mod, only: carbon_model
+    use carbon_model_memory, only: mVs
     use cardamom_structures, only: DATAin
 
     ! this subroutine is responsible, under normal circumstances for the running
@@ -797,7 +750,12 @@ module model_likelihood_module
     double precision, intent(inout) :: ML_obs_out, &  ! observation + EDC log-likelihood
                                        ML_prior_out   ! prior log-likelihood
     ! declare local variables
+    type(EDCDIAGNOSTICS) :: EDCD
     double precision :: EDC1, EDC2
+    double precision,dimension(datain%nodays, datain%nofluxes)::  M_FLUXES
+    double precision, dimension((DATAin%nodays+1), DATAin%nopools):: M_POOLS
+    double precision,dimension(datain%nodays, datain%nodiags)::  M_DIAGS
+    integer, intent(in), optional :: thread_id
 
     ! initial values
     ML_obs_out = 0d0 ; ML_prior_out = 0d0 ; EDC1 = 1d0 ; EDC2 = 1d0
@@ -808,22 +766,20 @@ module model_likelihood_module
     if (DATAin%EDC == 1) then
 
         ! call EDCs which can be evaluated prior to running the model
-        call assess_EDC1(PARS,PI%npars,DATAin%meantemp, DATAin%meanrad,EDC1)
+        call assess_EDC1(PARS,PI%npars,DATAin%meantemp, DATAin%meanrad,EDC1, EDCD)
+
         ! update the likelihood score based on EDCs driving total rejection
         ! proposed parameters
         ML_obs_out = log(EDC1)
-   
+
     endif !
 
     ! run the dalec model
     call carbon_model(1,DATAin%nodays,DATAin%MET,PARS,DATAin%deltat &
                      ,DATAin%nodays,DATAin%LAT                      &
                      ,M_FLUXES,M_POOLS,M_DIAGS &
-                     ,DATAin%nopars,DATAin%nomet,DATAin%nopools     &
-                     ,DATAin%nofluxes,DATAin%nodiags                &
-                     ,PI%stock_seed_labile,PI%DS_shoot,PI%DS_root   &
-                     ,PI%fol_frac,PI%stem_frac,PI%root_frac,PI%DS_LRLV&
-                     ,PI%LRLV,PI%DS_LRRT,PI%LRRT)
+                     ,DATAin%nopars,DATAin%nomet,DATAin%nopools &
+                     ,DATAin%nofluxes,DATAin%nodiags, mVs(thread_id))
 
     ! if first set of EDCs have been passed, move on to the second
     if (DATAin%EDC == 1) then
@@ -833,7 +789,8 @@ module model_likelihood_module
                         ,DATAin%nodays,DATAin%nodiags,DATAin%deltat            &
                         ,DATAin%steps_per_year,PI%parmax,PARS,DATAin%MET       &
                         ,M_POOLS,M_FLUXES,M_DIAGS         &
-                        ,DATAin%meantemp,EDC2)      
+                        ,DATAin%meantemp,EDC2, EDCD)
+
         ! Add EDC2 log-likelihood to absolute accept reject...
         ML_obs_out = ML_obs_out + log(EDC2)
 
@@ -843,9 +800,9 @@ module model_likelihood_module
     ! We always want this
     ML_prior_out = likelihood_p(PI%npars,DATAin%parpriors,DATAin%parpriorunc,DATAin%parpriorweight,PARS)
     ! Calculate log-likelihood of model compared to obs
-    call calc_scaled_obs_likelihoods(ML_obs_out)
+    call calc_scaled_obs_likelihoods(ML_obs_out, M_POOLS, M_FLUXES, M_DIAGS)
     ! Calculate log-likelihood of 'other priors'
-    call calc_other_likelihoods(ML_obs_out)
+    call calc_other_likelihoods(ML_obs_out, M_POOLS, M_FLUXES, M_DIAGS)
 
   end subroutine scaled_model_likelihood
   !
@@ -884,14 +841,18 @@ module model_likelihood_module
   !
   !------------------------------------------------------------------
   !
-  subroutine calc_obs_likelihoods(ML_obs_out)
+  subroutine calc_obs_likelihoods(ML_obs_out, M_POOLS, M_FLUXES, M_DIAGS)
     use cardamom_structures, only: DATAin
+    use carbon_model_memory, only: sw_par_fraction, top_soil_depth
 
     ! Subroutine to control the calculation of the observation related
     ! log-likelihoods and accounting for the various scalings
 
     ! Arguements
     double precision, intent(inout) :: ML_obs_out
+    double precision, dimension(datain%nodays, datain%nofluxes)::  M_FLUXES
+    double precision, dimension((DATAin%nodays+1), DATAin%nopools):: M_POOLS
+    double precision, dimension(datain%nodays, datain%nodiags)::  M_DIAGS
     ! local variable
     double precision, dimension(DATAin%nodays) :: mod
 
@@ -899,6 +860,13 @@ module model_likelihood_module
     ! Do diagnostics (DIAGS)
     ! 
 
+    ! Calculate log-likelihood for fraction of absorbed radiation
+    if (DATAin%nfAPAR > 0) then
+        mod = M_DIAGS(1:DATAin%nodays,3) & ! APAR
+            / (DATAin%met(4,1:DATAin%nodays)*sw_par_fraction)
+        ML_obs_out = ML_obs_out + likelihood(DATAin%nodays,DATAin%nfAPAR,DATAin%fAPARpts,DATAin%fAPAR,DATAin%fAPAR_unc,DATAin%fAPAR_lag, &
+                                             1d0,mod)
+    endif ! nfAPAR > 0
     ! Calculate log-likelihood for leaf area index
     if (DATAin%nlai > 0) then
         ML_obs_out = ML_obs_out + likelihood(DATAin%nodays,DATAin%nlai,DATAin%laipts,DATAin%LAI,DATAin%LAI_unc,DATAin%LAI_lag, &
@@ -927,11 +895,23 @@ module model_likelihood_module
                                              DATAin%Csom_stock,DATAin%Csom_stock_unc,DATAin%Csom_stock_lag, &
                                              1d0,M_POOLS(1:DATAin%nodays,6))
     endif ! nCsom_stock > 0
+    ! Calculate log-likelihood for surface soil water
+    if (DATAin%nsoilwater > 0) then
+        mod = (M_POOLS(1:DATAin%nodays,8) * 1d-3) / top_soil_depth ! convert mm -> m3/m3
+        ML_obs_out = ML_obs_out + likelihood(DATAin%nodays,DATAin%nsoilwater,DATAin%soilwaterpts, &
+                                             DATAin%soilwater,DATAin%soilwater_unc,DATAin%soilwater_lag, &
+                                             1d0,mod)
+    endif ! nsoilwater > 0
 
     !
     ! Do fluxes (FLUXES)
     !
 
+    ! Calculate log-likelihood for evapotranspiration
+    if (DATAin%nEvap > 0) then
+        ML_obs_out = ML_obs_out + likelihood(DATAin%nodays,DATAin%nEvap,DATAin%Evappts,DATAin%Evap,DATAin%Evap_unc,DATAin%Evap_lag, &
+                                             1d0,M_FLUXES(1:DATAin%nodays,19))
+    endif ! nEvap > 0
     ! Calculate log-likelihood for gross primary production
     if (DATAin%ngpp > 0) then
         ML_obs_out = ML_obs_out + likelihood(DATAin%nodays,DATAin%ngpp,DATAin%gpppts,DATAin%GPP,DATAin%GPP_unc,DATAin%GPP_lag, &
@@ -966,14 +946,18 @@ module model_likelihood_module
   !
   !------------------------------------------------------------------
   !
-  subroutine calc_scaled_obs_likelihoods(ML_obs_out)
+  subroutine calc_scaled_obs_likelihoods(ML_obs_out, M_POOLS, M_FLUXES, M_DIAGS)
     use cardamom_structures, only: DATAin
+    use carbon_model_memory, only: sw_par_fraction, top_soil_depth
 
     ! Subroutine to control the calculation of the observation related
     ! log-likelihoods and accounting for the various scalings
 
     ! Arguements
     double precision, intent(inout) :: ML_obs_out
+    double precision, dimension(datain%nodays, datain%nofluxes)::  M_FLUXES
+    double precision, dimension((DATAin%nodays+1), DATAin%nopools):: M_POOLS
+    double precision, dimension(datain%nodays, datain%nodiags)::  M_DIAGS
     ! local variable
     double precision, dimension(DATAin%nodays) :: mod
 
@@ -981,6 +965,13 @@ module model_likelihood_module
     ! Do diagnostics (DIAGS)
     ! 
 
+    ! Calculate log-likelihood for fraction of absorbed radiation
+    if (DATAin%nfAPAR > 0) then
+        mod = M_DIAGS(1:DATAin%nodays,3) & ! APAR
+            / (DATAin%met(4,1:DATAin%nodays)*sw_par_fraction)
+        ML_obs_out = ML_obs_out + likelihood(DATAin%nodays,DATAin%nfAPAR,DATAin%fAPARpts,DATAin%fAPAR,DATAin%fAPAR_unc,DATAin%fAPAR_lag, &
+                                             DATAin%fAPAR_scaling,mod)
+    endif ! nfAPAR > 0
     ! Calculate log-likelihood for leaf area index
     if (DATAin%nlai > 0) then
         ML_obs_out = ML_obs_out + likelihood(DATAin%nodays,DATAin%nlai,DATAin%laipts,DATAin%LAI,DATAin%LAI_unc,DATAin%LAI_lag, &
@@ -1009,11 +1000,23 @@ module model_likelihood_module
                                              DATAin%Csom_stock,DATAin%Csom_stock_unc,DATAin%Csom_stock_lag, &
                                              DATAin%Csom_stock_scaling,M_POOLS(1:DATAin%nodays,6))
     endif ! nCsom_stock > 0
+    ! Calculate log-likelihood for surface soil water
+    if (DATAin%nsoilwater > 0) then
+        mod = (M_POOLS(1:DATAin%nodays,8) * 1d-3) / top_soil_depth ! convert mm -> m3/m3
+        ML_obs_out = ML_obs_out + likelihood(DATAin%nodays,DATAin%nsoilwater,DATAin%soilwaterpts, &
+                                             DATAin%soilwater,DATAin%soilwater_unc,DATAin%soilwater_lag, &
+                                             DATAin%soilwater_scaling,mod)
+    endif ! nsoilwater > 0
 
     !
     ! Do fluxes (FLUXES)
     !
 
+    ! Calculate log-likelihood for evapotranspiration
+    if (DATAin%nEvap > 0) then
+        ML_obs_out = ML_obs_out + likelihood(DATAin%nodays,DATAin%nEvap,DATAin%Evappts,DATAin%Evap,DATAin%Evap_unc,DATAin%Evap_lag, &
+                                             DATAin%Evap_scaling,M_FLUXES(1:DATAin%nodays,19))
+    endif ! nEvap > 0
     ! Calculate log-likelihood for gross primary production
     if (DATAin%ngpp > 0) then
         ML_obs_out = ML_obs_out + likelihood(DATAin%nodays,DATAin%ngpp,DATAin%gpppts,DATAin%GPP,DATAin%GPP_unc,DATAin%GPP_lag, &
@@ -1048,8 +1051,9 @@ module model_likelihood_module
   !
   !------------------------------------------------------------------
   !
-  subroutine calc_other_likelihoods(ML_obs_out)
+  subroutine calc_other_likelihoods(ML_obs_out, M_POOLS, M_FLUXES, M_DIAGS)
     use cardamom_structures, only: DATAin
+    use carbon_model_memory, only: top_soil_depth
 
     ! Subroutine to control the calculation of the 'other priors'
     ! log-likelihoods. These are typically derived variables / 
@@ -1057,6 +1061,9 @@ module model_likelihood_module
 
     ! Arguements
     double precision, intent(inout) :: ML_obs_out
+    double precision, dimension(datain%nodays, datain%nofluxes)::  M_FLUXES
+    double precision, dimension((DATAin%nodays+1), DATAin%nopools):: M_POOLS
+    double precision, dimension(datain%nodays, datain%nodiags)::  M_DIAGS
     ! local variable
     integer :: dummy_nodays = 1, dummy_noobs = 1
     integer, dimension(1) :: dummy_pts = 1, dummy_lag = 0
@@ -1081,7 +1088,7 @@ module model_likelihood_module
         ! This code assumes that the DS_time = DS occurs after DS is incremented and 
         ! not after the management activities had reset DS to -1. If so this code will not work.
         if (allocated(tmp1)) deallocate(tmp1)
-        allocate(tmp1(DATAin%nodays)) ; tmp1 = 0d0 ; where(M_DIAGS(1:DATAin%nodays,3) >= 0d0) tmp1 = 1d0
+        allocate(tmp1(DATAin%nodays)) ; tmp1 = 0d0 ; where(M_DIAGS(1:DATAin%nodays,13) >= 0d0) tmp1 = 1d0
         mod = sum(M_FLUXES(:,21)*tmp1) / sum(M_FLUXES(:,1)*tmp1)
         ML_obs_out = ML_obs_out + (DATAin%otherpriorweight(8)*likelihood(dummy_nodays,dummy_noobs,dummy_pts, &
                                    DATAin%otherpriors(8),DATAin%otherpriorunc(8),dummy_lag,dummy_scaling,mod))

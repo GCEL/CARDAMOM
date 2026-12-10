@@ -43,7 +43,11 @@ module cardamom_structures
 
    private
 
-   public:: data_type, DATAin, DATAin_original, set_datain, set_datain_original, emulator_parameters, emulator_pars
+   public :: data_type, DATAin, DATAin_original, &
+             set_datain, set_datain_original,    &
+             emulator_parameters, emulator_pars, & 
+             crop_development_parameters, CI,    &
+             read_crop_development_parameters
 
    type DATA_type
 
@@ -266,6 +270,28 @@ module cardamom_structures
    end type emulator_parameters  ! emulator parameters
    type(emulator_parameters), protected, save:: emulator_pars  ! TODO make sure not shared, or read-only
 
+   type crop_development_parameters
+
+     ! crop development parameters declared here. 
+     ! These will be loaded from crop type specific development files
+
+     double precision :: stock_seed_labile
+     double precision, allocatable, dimension(:)  ::  DS_shoot, & !
+                                                       DS_root, & !
+                                                      fol_frac, & !
+                                                     stem_frac, & !
+                                                     root_frac, & !
+                                                       DS_LRLV, & !
+                                                          LRLV, & !
+                                                       DS_LRRT, & !
+                                                          LRRT
+
+
+   end type crop_development_parameters  ! crop_development_parameters, read from file
+   type(crop_development_parameters), save:: CI  ! TODO make sure not shared, or read-only
+
+
+
 contains
   !
   !--------------------------------------------------------------------
@@ -291,6 +317,88 @@ contains
     DATAin = datain_source
 
   end subroutine set_datain
+  !
+  !--------------------------------------------------------------------
+  !  
+  subroutine read_crop_development_parameters(stock_seed_labile,DS_shoot,DS_root,fol_frac &
+                                             ,stem_frac,root_frac,DS_LRLV,LRLV,DS_LRRT,LRRT)
+
+    ! subroutine reads in the fixed crop development files which are linked the
+    ! the development state of the crops. The development model varies between
+    ! which species. e.g. winter wheat and barley, spring wheat and barley
+    ! NOTE: duplicate function in the R_interface.f90
+
+    implicit none
+
+    ! declare inputs
+    ! crop specific variables
+    double precision, intent(inout) :: stock_seed_labile
+    double precision, allocatable, dimension(:),intent(inout)  :: DS_shoot, & !
+                                                                   DS_root, & !
+                                                                  fol_frac, & !
+                                                                 stem_frac, & !
+                                                                 root_frac, & !
+                                                                   DS_LRLV, & !
+                                                                      LRLV, & !
+                                                                   DS_LRRT, & !
+                                                                      LRRT
+
+    ! local variables..
+    integer        :: columns, i, rows, input_crops_unit, ios
+    character(100) :: variables,filename
+
+    ! for the moment hard code the file name
+    filename="winter_wheat_development.csv"
+    input_crops_unit = 20 ; ios = 0
+
+    ! crop development file
+    open(unit = input_crops_unit, file=trim(filename),iostat=ios, status='old', action='read')
+
+    ! ensure we are definitely at the beginning
+    rewind(input_crops_unit)
+
+    ! read in the amount of carbon available (as labile) in each seed..
+    read(unit=input_crops_unit,fmt=*)variables,stock_seed_labile,variables,variables
+
+    ! read in C partitioning/fraction data and corresponding developmental
+    ! stages (DS)
+    ! shoot
+    read(unit=input_crops_unit,fmt=*) variables
+    read(unit=input_crops_unit,fmt=*) rows , columns
+    allocate( DS_shoot(rows) , fol_frac(rows) , stem_frac(rows)  )
+    do i = 1 , rows
+      read(unit=input_crops_unit,fmt=*) DS_shoot(i), fol_frac(i), stem_frac(i)
+    enddo
+
+    ! root
+    read(unit=input_crops_unit,fmt=*) variables
+    read(unit=input_crops_unit,fmt=*) rows , columns
+    allocate( DS_root(rows) , root_frac(rows) )
+    do i = 1 , rows
+      read(unit=input_crops_unit,fmt=*) DS_root(i), root_frac(i)
+    enddo
+
+    ! loss rates of leaves and roots
+    ! leaves
+    read(unit=input_crops_unit,fmt=*) variables
+    read(unit=input_crops_unit,fmt=*) rows , columns
+    allocate( DS_LRLV(rows) , LRLV(rows) )
+    do i = 1 , rows
+      read(unit=input_crops_unit,fmt=*) DS_LRLV(i), LRLV(i)
+    enddo
+
+    ! roots
+    read(unit=input_crops_unit,fmt=*) variables
+    read(unit=input_crops_unit,fmt=*) rows , columns
+    allocate( DS_LRRT(rows) , LRRT(rows) )
+    do i = 1 , rows
+      read(unit=input_crops_unit,fmt=*) DS_LRRT(i), LRRT(i)
+    enddo
+
+    ! rewind and close
+    rewind(input_crops_unit) ; close(input_crops_unit)
+
+  end subroutine read_crop_development_parameters  
   !
   !--------------------------------------------------------------------
   !

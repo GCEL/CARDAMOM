@@ -118,7 +118,7 @@ prepare_cardamom_values<-function(PROJECT, site_nos) {
        output$rhet_gCm2yr = format(round(quantile(apply(states_all$rhet_litter_gCm2day[,s:f]+states_all$rhet_som_gCm2day[,s:f],1,mean), prob=quantiles_wanted) * 365.25 * 1e-2, digits = dp), nsmall = dp)
        output$npp_gCm2yr = format(round(quantile(apply(states_all$gpp_gCm2day[,s:f]-states_all$rauto_gCm2day[,s:f],1,mean), prob=quantiles_wanted) * 365.25 * 1e-2, digits = dp), nsmall = dp)
        output$npp_labile_gCm2yr = format(round(quantile(apply(states_all$alloc_labile_gCm2day[,s:f],1,mean), prob=quantiles_wanted) * 365.25 * 1e-2, digits = dp), nsmall = dp)
-       output$npp_foliage_gCm2yr = format(round(quantile(apply(states_all$alloc_foliage_gCm2day[,s:f],1,mean), prob=quantiles_wanted) * 365.25 * 1e-2, digits = dp), nsmall = dp)
+       output$npp_foliage_gCm2yr = c(0,0,0)#format(round(quantile(apply(states_all$alloc_foliage_gCm2day[,s:f],1,mean), prob=quantiles_wanted) * 365.25 * 1e-2, digits = dp), nsmall = dp)
        output$labile_to_foliage_gCm2yr = format(round(quantile(apply(states_all$labile_to_foliage_gCm2day[,s:f],1,mean), prob=quantiles_wanted) * 365.25 * 1e-2, digits = dp), nsmall = dp)
        output$npp_roots_gCm2yr = format(round(quantile(apply(states_all$alloc_roots_gCm2day[,s:f],1,mean), prob=quantiles_wanted) * 365.25 * 1e-2, digits = dp), nsmall = dp)
        output$npp_wood_gCm2yr = format(round(quantile(apply(states_all$alloc_wood_gCm2day[,s:f],1,mean), prob=quantiles_wanted) * 365.25 * 1e-2, digits = dp), nsmall = dp)
@@ -562,7 +562,8 @@ cardamom_schematic <- function(list_in, out_file = "cardamom_schematic.png") {
 # =============================================================================
 
 # Load project file
-load("~/gcel_ceph/cardamom_analyses/lsmallma/CARDAMOM_OUTPUTS/DALEC.A1.C1.D2.F2.H2.P1.004_MHMCMC/global_0.5deg_dalec4_trendyv15_LCA_TWB_GPP_fAPAR_hashimoto_SGDB/infofile.RData")
+#load("~/gcel_ceph/cardamom_analyses/lsmallma/CARDAMOM_OUTPUTS/DALEC.A1.C1.D2.F2.H2.P1.004_MHMCMC/global_0.5deg_dalec4_trendyv15_LCA_TWB_GPP_fAPAR_hashimoto_SGDB/infofile.RData")
+load("~/gcel_ceph/cardamom_analyses/lsmallma/CARDAMOM_OUTPUTS/DALEC.A1.C2.D2.F2.H2.P3.R1.009_DEMCz/DukeAmbient/infofile.RData")
 
 # If a site run with multiple sites, which site number to use?
 # Load from the output object and prepare the wanted values

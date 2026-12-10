@@ -38,8 +38,8 @@ subroutine rdalec14(output_dim,MTT_dim,SS_dim &
                    ,pathlength)
 
   use CARBON_MODEL_MOD, only: CARBON_MODEL, initialize_mv
-  use carbon_model_memory, only: model_working_variables, nos_soil_layers
-  use cardamom_structures, only: crop_development_parameters, CI
+  use carbon_model_memory
+  use cardamom_structures, only: CI, read_crop_development_parameters
 
   ! subroutine specificially deals with the calling of the fortran code model by
   ! R
@@ -91,20 +91,6 @@ subroutine rdalec14(output_dim,MTT_dim,SS_dim &
 
   type(model_working_variables) :: mv
 
-  ! crop development parameters declared here. These are also found in
-  ! MHMCMC_STRUCTURES PI%
-  ! crop specific variables
-  double precision :: stock_seed_labile
-  double precision, allocatable, dimension(:)  ::  DS_shoot, & !
-                                                    DS_root, & !
-                                                   fol_frac, & !
-                                                  stem_frac, & !
-                                                  root_frac, & !
-                                                    DS_LRLV, & !
-                                                       LRLV, & !
-                                                    DS_LRRT, & !
-                                                       LRRT
-
   ! zero initial conditions
   POOLS = 0d0 ; FLUXES = 0d0 ; DIAGS = 0d0
   out_var1 = 0d0 ; out_var2 = 0d0 ; out_var3 = 0d0 ; out_var4 = 0d0 ; out_var5 = 0d0
@@ -133,7 +119,8 @@ subroutine rdalec14(output_dim,MTT_dim,SS_dim &
   ! TLS: should the exepath and pathlength be made hardcoded in the assumption that 
   ! the needed file always has the same name (i.e. copy and rename to EXE to match specific crop types)
   ! and that the file is in the working directory of the PROJECT
-  call crop_development_parameters() ! reads from file to CI in model_shared
+  call read_crop_development_parameters(CI%stock_seed_labile,CI%DS_shoot,CI%DS_root,CI%fol_frac &
+                                       ,CI%stem_frac,CI%root_frac,CI%DS_LRLV,CI%LRLV,CI%DS_LRRT,CI%LRRT)
 
   ! begin iterations
   do i = 1, nos_iter
