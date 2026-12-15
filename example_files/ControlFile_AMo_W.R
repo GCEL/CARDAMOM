@@ -15,7 +15,7 @@ source("./R_functions/load_all_cardamom_functions.r")
 ## projname
 # Give a runid
 #projname="FI-Hyy_example_noflx"
-projname="D32_Weekly"
+projname="AMo_Weekly_T"
 #projname="FI-Hyy_example_O3"
 #projname="FI-Hyy_example_Ofast"
 
@@ -138,7 +138,7 @@ cardamom_grid_type=" " # "UK" or "wgs84", no value needed if site run
 cardamom_resolution=1e5
 
 # site names if specific locations e.g. "UKGri"
-sites_cardamom=c("D32_W")
+sites_cardamom=c("AMo_W_T")
 # lat/long of sites, if type = "grid" then these these are bottom left and top right corners
 sites_cardamom_lat=55.792545
 sites_cardamom_long=-3.2436917
@@ -183,7 +183,7 @@ request_cost_function_scaling = 0 # 0 = Default, no normaliation of the likeliho
 # stage  3 : Copy back results and process vectors
 # stage  4 : Do some standard figure creation (and further processing for gridded analysis)
 # stage  5 : Generic dump of RESULTS_PROCESSED files to netcdf
-stage= -1
+stage= 2
 repair=1 # to force (=1) re-run processed results or driver files if they already exist
 grid_override=FALSE # force site specific files to be saved and figures to be generated when in "grid" operation
 
