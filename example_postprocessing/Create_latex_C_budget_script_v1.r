@@ -14,7 +14,7 @@
 ## Prepare the work space
 
 # Set working directory
-setwd("/home/lsmallma/WORK/GREENHOUSE/models/CARDAMOM/")
+setwd("/home/s2589816/models/CARDAMOM/")
 
 # Load R libraries
 
@@ -29,7 +29,7 @@ outfilename = "latex_C_budget.tex"
 
 # Load information file
 #load("/home/lsmallma/WORK/GREENHOUSE/models/CARDAMOM/CARDAMOM_OUTPUTS/DALEC_CDEA_ACM2_BUCKET_MHMCMC/Forests2020_Mexico_Kiuic_chronosequence/infofile.RData")
-load("/home/lsmallma/WORK/GREENHOUSE/models/CARDAMOM/CARDAMOM_OUTPUTS/DALEC_CDEA_ACM2_BUCKET_MHMCMC/ODA_extension_Africa_agb/infofile.RData")
+load("/exports/csce/datastore/geos/users/s2589816/CARDAMOM_Outputs/DALEC.A1.C1.D2.F2.H6.P1.R5.032_MHMCMC/AM-VGM-2L/infofile.RData")
 
 # If this is a site analysis 
 # which site are we using?

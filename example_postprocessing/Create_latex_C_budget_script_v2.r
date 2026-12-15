@@ -21,13 +21,13 @@
 ## Prepare the work space
 
 # Set working directory
-setwd("/home/lsmallma/WORK/GREENHOUSE/models/CARDAMOM/")
+setwd("/home/s2589816/models/CARDAMOM/")
 
 ###
 ## Load files from which C-budget is extracted, prepare C-budget values
 
 # Load information file
-load("~/gcel_ceph/cardamom_analyses/lsmallma/CARDAMOM_OUTPUTS/DALEC.A1.C1.D2.F2.H2.P1.004_MHMCMC/global_0.5deg_dalec4_trendyv14_LCA_TWB_GPP_fAPAR/infofile.RData")
+load("/exports/csce/datastore/geos/users/s2589816/CARDAMOM_Outputs/DALEC.A1.C1.D2.F2.H6.P1.R5.032_MHMCMC/AM-VGM-2L/infofile.RData")
 
 # If this is a site analysis 
 # which site are we using?
