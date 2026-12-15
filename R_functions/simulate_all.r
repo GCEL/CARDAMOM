@@ -2969,7 +2969,7 @@ simulate_all<- function (site,PROJECT,model_name,met,pars,lat,pft,parameter_type
       # Tidy up variables
       rm(output,MTT_years,SS_gCm2)
   } else if (model_name == "DALEC.A1.C1.D2.F2.H2.P1.004") {
-      output_dim = 65 ; MTT_dim = 6 ; SS_dim = 6
+      output_dim = 66 ; MTT_dim = 6 ; SS_dim = 6
       dyn.load(paste(PROJECT$exepath,"/dalec.so", sep=""))
       tmp=.Fortran( "rdalec4",output_dim=as.integer(output_dim)
                              ,MTT_dim=as.integer(MTT_dim),SS_dim = as.integer(SS_dim)
@@ -3167,6 +3167,7 @@ simulate_all<- function (site,PROJECT,model_name,met,pars,lat,pft,parameter_type
                       snow_kgH2Om2 = output[,,55],
                       mean_snow_kgH2Om2 = output_mean[,55],
                       mean_annual_snow_kgH2Om2 = output_annual[,,55],
+                      SurfWater_1_m3m3 = output[,,66],
                       # Canopy (phenology) properties
                       lai_m2m2 = output[,,56],
                       mean_lai_m2m2 = output_mean[,56],
@@ -4043,7 +4044,7 @@ simulate_all<- function (site,PROJECT,model_name,met,pars,lat,pft,parameter_type
       # Tidy up variables
       rm(output,output_mean,output_annual,MTT_years,SS_gCm2)
   } else if (model_name == "DALEC.A1.C1.D2.F2.H6.P1.R5.032") {
-      output_dim = 83 ; MTT_dim = 6 ; SS_dim = 6
+      output_dim = 85 ; MTT_dim = 6 ; SS_dim = 6
       dyn.load(paste(PROJECT$exepath,"/dalec.so", sep=""))
       tmp=.Fortran( "rdalec32",output_dim=as.integer(output_dim)
                               ,MTT_dim=as.integer(MTT_dim),SS_dim = as.integer(SS_dim)
@@ -4257,7 +4258,8 @@ simulate_all<- function (site,PROJECT,model_name,met,pars,lat,pft,parameter_type
                       rainfall_in_kgH2Om2day = output[,,81],
                       soil_waterpot_L2_MPa = output[,,82],
                       WTD_m =  output[,,83],
-                     # WTD_m = output[,,83],
+                      rh_litter_WTDf = output[,,84],
+                      rh_som_WTD = output[,,85],
                       # Canopy (phenology) properties
                       lai_m2m2 = output[,,56],
                       mean_lai_m2m2 = output_mean[,56],
