@@ -853,13 +853,14 @@ module model_likelihood_module
 		! upper bound
         if (pars(36) > exp(0.01978d0*log(pars(35)) + 0.57165d0)) then
             EDC2 = 0d0 ; EDCD%PASSFAIL(57) = 0
+			print*, pars(36), pars(35), exp(0.01978d0*log(pars(35)) + 0.57165d0)
         endif
 		! lower bound
         if (pars(36) < exp(0.01954d0*log(pars(35)) + 0.41871d0) ) then
             EDC2 = 0d0 ; EDCD%PASSFAIL(58) = 0
        endif 		
 endif ! EDC2 == 1 .or. DIAG == 1
-
+stop
 
 if (EDC2 == 1 .or. DIAG == 1) then
 		! Condition to keep Air Entry Pressure (alpha, pars(37)) between the lower

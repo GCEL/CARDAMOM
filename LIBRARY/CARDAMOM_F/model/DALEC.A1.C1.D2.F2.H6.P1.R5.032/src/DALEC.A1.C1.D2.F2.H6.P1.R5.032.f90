@@ -61,7 +61,7 @@ module CARBON_MODEL_MOD
            ,xbestsplit       &
            ,nodepred         &
            ,bestvar          &
-		   ,conductivity_time       &
+           ,conductivity_time       &
            ,relative_waterfrac_time &
            ,swp_time_1              &
            ,swp_time_2              &
@@ -420,6 +420,8 @@ metabolic_limited_photosynthesis, & ! temperature, leaf area and foliar N limite
     ! JFE added 4 May 2018 - combustion efficiencies and fire resilience
     double precision :: burnt_area
     double precision, dimension(6) :: cf,rfac
+    ! Decomposition local variables
+    double precision :: rh_litter_WTD, rh_som_WTD
     ! local deforestation related variables
     double precision, dimension(5) :: post_harvest_burn      & ! how much burning to occur after
                                      ,foliage_frac_res       &
@@ -442,6 +444,8 @@ metabolic_limited_photosynthesis, & ! temperature, leaf area and foliar N limite
                        ,soil_loss_with_roots
 
     integer :: harvest_management,n, iteration_count
+
+    ! Initialise
 	iteration_count = 0
 
     ! met drivers are:
@@ -851,11 +855,11 @@ metabolic_limited_photosynthesis, & ! temperature, leaf area and foliar N limite
 
     ! Store soil water content of the surface zone (mm)
     POOLS(1,7) = 1d3 * soil_waterfrac(1) * layer_thickness(1)
+! TLS: These all need integrating into the POOLS, DIAGS, FLUXES structure.
 	soil_waterfrac_2_time(1) = 1d3 * soil_waterfrac(2) * layer_thickness(2)
 	soil_waterfrac_1_m3m3_time(1) = soil_waterfrac(1)
 	soil_waterfrac_2_m3m3_time(1) = soil_waterfrac(2)
 	soil_waterfrac_total_time(1) =  sum(soil_waterfrac(1:nos_soil_layers) * layer_thickness(1:nos_soil_layers) * 1d3)
-
 	
     do n = start, finish
 
@@ -972,8 +976,20 @@ metabolic_limited_photosynthesis, & ! temperature, leaf area and foliar N limite
        DIAGS(n,10) = wSWP      ! Soil water potential weighted by supply of water
        DIAGS(n,11) = rSWP      ! Soil water potential weighted by access water
        DIAGS(n,12) = Reff      ! Effective hydraulic resistance MPa.s.m2.mmol-1 H20
+
+       ! Calculate the water table depth (m) and associated limtiations on decomposition and heterotrophic respiration
+       ! NOTE: A negative value indicated below soil surface and is output (DIAGS(:,16),
+       !       however, positive value for below depth is used internally to simplify calculation
+       !       of water table impact on decomposition processes. 
+       call calc_water_table_depth(SWP,layer_thickness,WTD,rh_litter_WTD,rh_som_WTD)
+	   DIAGS(n,16) = -WTD ! Convert back to a negative for below surface depths
+       DIAGS(n,17) = rh_litter_WTD
+	   DIAGS(n,18) = rh_som_WTD
+
 	   
 	   ! To print soil hydraulic conductivity
+! TLS: these need to be integrated into the DIAGS, POOLS, FLUXES structure.
+!      Also, I don't understand why you are outpuytting porosity, this is a parameter.       
        conductivity_time(n) = soil_conductivity(1)
        relative_waterfrac_time(n) = relative_water_frac(1)
        field_capacity_time(n) = field_capacity(1)
@@ -1040,34 +1056,7 @@ metabolic_limited_photosynthesis, & ! temperature, leaf area and foliar N limite
        !
        ! those with time dependancies
        !
-    ! Begin Water Table Depth (WTD) estimation from VGM Soil Water Potential 
-    ! References:
-    ! Van Genuchten, M. T. (1980). A Closed form Equation for Predicting the Hydraulic Conductivity of Unsaturated Soils.
-    !                              Soil Science Society of America Journal, 44(5), 892-898.
-    !                              https://doi.org/10.2136/sssaj1980.03615995004400050002x
-	! Dimitrov, D.D. et al., (2022). Hydrology of peat estimated from near-surface water contents
-	! 						  Hydrological Sciences Journal. Pages 1-20
-	! 						  DOI: 10.1080/02626667.2022.2099281
 
-     WTD_1 = (SWP(1))/head
-     WTD_2 = (SWP(2))/head
-     if (WTD_1 < -layer_thickness(1) ) then
-	 WTD_1 = -layer_thickness(1)
-	 end if 
-	 
-	 if (WTD_2 <  -layer_thickness(2) ) then
-	 WTD_2 = -layer_thickness(2) 
-	 end if 
-	 
-	 if(WTD_1 == -layer_thickness(1)) then
-	 WTD = WTD_1 + WTD_2
-	 else
-	 WTD = WTD_1
-	 end if
-	 
-	 ! Print WTD as output
-	 DIAGS(n,16) = WTD
-	 
        ! total labile release
        FLUXES(n,8) = POOLS(n,1)*(1d0-(1d0-FLUXES(n,16))**deltat(n))/deltat(n)
        ! total leaf litter production
@@ -1082,11 +1071,11 @@ metabolic_limited_photosynthesis, & ! temperature, leaf area and foliar N limite
        !
 
        ! respiration heterotrophic litter
-       FLUXES(n,13) = POOLS(n,5)*(1d0-(1d0-FLUXES(n,2)*pars(8))**deltat(n))/deltat(n)
+       FLUXES(n,13) = POOLS(n,5)*(1d0-(1d0-FLUXES(n,2)*pars(8)*rh_litter_WTD)**deltat(n))/deltat(n)
        ! respiration heterotrophic som
-       FLUXES(n,14) = POOLS(n,6)*(1d0-(1d0-FLUXES(n,2)*pars(9))**deltat(n))/deltat(n)
+       FLUXES(n,14) = POOLS(n,6)*(1d0-(1d0-FLUXES(n,2)*pars(9)*rh_som_WTD)**deltat(n))/deltat(n)
        ! litter to som
-       FLUXES(n,15) = POOLS(n,5)*(1d0-(1d0-pars(1)*FLUXES(n,2))**deltat(n))/deltat(n)
+       FLUXES(n,15) = POOLS(n,5)*(1d0-(1d0-FLUXES(n,2)*pars(1)*rh_litter_WTD)**deltat(n))/deltat(n)
 
        !
        ! update pools for next timestep
@@ -1119,6 +1108,7 @@ metabolic_limited_photosynthesis, & ! temperature, leaf area and foliar N limite
                                         ((rainfall-intercepted_rainfall)*seconds_per_day) &
                                        ,FLUXES(n,29))
 									   
+! TLS: It looks as though you could have just used the 'n' counter for this rather than adding a new variable.
 	  iteration_count = iteration_count + 1
 									   
 									   
@@ -1144,7 +1134,8 @@ metabolic_limited_photosynthesis, & ! temperature, leaf area and foliar N limite
 
 
 
- ! Printing or passing to output variable?
+! TLS: Need to be brought inline with the POOLS, FLUXES and DIAGS structure.
+! Printing or passing to output variable?
        swp_time_1(n) = SWP(1)
        swp_time_2(n) = SWP(2)	   
        wb_time(n) = soil_water_balance
@@ -2714,10 +2705,10 @@ metabolic_limited_photosynthesis, & ! temperature, leaf area and foliar N limite
 
        ! Estimate drythick for the current step
 	   ! Here we use the WTD from Layer 1 for drythick 
-       drythick = max(min_drythick, -WTD_1)
+       !drythick = max(min_drythick, -WTD_1)
 	   
 	   ! Old drythick
-	   !drythick = max(min_drythick, top_soil_depth * max(0d0,(1d0 - (soil_waterfrac(1) / porosity(1)))))
+	   drythick = max(min_drythick, top_soil_depth * max(0d0,(1d0 - (soil_waterfrac(1) / porosity(1)))))
 	   !print*, "dry thick", drythick
 	   
        ! Soil surface (kgH2O.m-2.day-1)
@@ -3637,6 +3628,55 @@ metabolic_limited_photosynthesis, & ! temperature, leaf area and foliar N limite
     return
 
   end subroutine plant_soil_flow
+  !
+  !------------------------------------------------------------------
+  !
+  subroutine calc_water_table_depth(SWP,layer_thickness,WTD,rh_litter_WTD,rh_som_WTD)
+
+     implicit none
+  
+     ! Begin Water Table Depth (WTD) estimation from VGM Soil Water Potential 
+     ! References:
+     ! Van Genuchten, M. T. (1980). A Closed form Equation for Predicting the Hydraulic Conductivity of Unsaturated Soils.
+     !                              Soil Science Society of America Journal, 44(5), 892-898.
+     !                              https://doi.org/10.2136/sssaj1980.03615995004400050002x
+	 ! Dimitrov, D.D. et al., (2022). Hydrology of peat estimated from near-surface water contents
+	 ! 						  Hydrological Sciences Journal. Pages 1-20
+	 ! 						  DOI: 10.1080/02626667.2022.2099281
+ 
+     ! Arguments
+     double precision, intent(in), dimension(nos_soil_layers) :: SWP
+     double precision, dimension(nos_soil_layers+1), intent(in) :: layer_thickness
+     double precision, intent(out) :: WTD, & ! water table depth (m) 
+                            rh_litter_WTD, & ! Scaler limiter for water table depth on litter decomposition and heterotrophic respiration
+                               rh_som_WTD    ! Scaler limiter for water table depth on som heterotrophic respiration
+
+     ! Local variables
+     double precision, dimension(nos_soil_layers) :: WTD_vec = 0d0
+
+     ! Convert SWP estimates from MPa to m, which we assume is equivalent to the WTD
+     WTD_vec = -SWP * head_1
+     ! Determine the total WTD
+     if (WTD_vec(1) > layer_thickness(1)) then
+         ! Then the WTD must be determined by the lower layer, bounded by the simulatded soil column depth
+         WTD_vec(1) = layer_thickness(1)
+         WTD = min(sum(layer_thickness(1:2)),sum(WTD_vec))
+     else 
+         ! Then the WTD must be determined by the top layer
+! TLS: Question when this condition is true, what is the lower layers WTD? i.e. could this line just be
+!      sum(WTD_vec). In which case this condition can be reduced to a if without an else.              
+         WTD = WTD_vec(1)
+     end if
+         
+     ! Calculate the limitation on soil heterotrophic respiration
+     ! NOTE: The bounding to soil column depth for the WTD has already been applied so should not be needed here.
+     !       Also assuming that the WTD cannot be greater than zero
+     rh_som_WTD = WTD / sum(layer_thickness(1:2))
+     ! Calculate the limitation on litter heterotrophic respiration and decomposition
+     ! NOTE: Assuming that decomposition is never limted than by more than 50 %
+     rh_litter_WTD = max(0.5d0,WTD_vec(1) / layer_thickness(1))
+
+  end subroutine calc_water_table_depth  
   !
   !------------------------------------------------------------------
   !

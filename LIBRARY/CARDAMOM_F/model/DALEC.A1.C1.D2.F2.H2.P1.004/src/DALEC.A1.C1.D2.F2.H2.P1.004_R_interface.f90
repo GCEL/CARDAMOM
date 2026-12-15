@@ -37,7 +37,8 @@ subroutine rdalec4(output_dim,MTT_dim,SS_dim &
                   ,nos_iter,soil_frac_clay_in,soil_frac_sand_in)
 
   use CARBON_MODEL_MOD, only: CARBON_MODEL, &
-                              soil_frac_clay, soil_frac_sand, nos_soil_layers
+                              soil_frac_clay, soil_frac_sand, nos_soil_layers, &
+							  soil_waterfrac_1_m3m3_time
                              
 
   ! subroutine specificially deals with the calling of the fortran code model by
@@ -194,6 +195,7 @@ subroutine rdalec4(output_dim,MTT_dim,SS_dim &
      ! Canopy aerodynamic diagnostics
      out_var1(i,1:nodays,64) = DIAGS(1:nodays,14)          ! Canopy area scaling as a function of light
      out_var1(i,1:nodays,65) = DIAGS(1:nodays,15)          ! Canopy area scaling as a function of wind
+     out_var1(i,1:nodays,66) = soil_waterfrac_1_m3m3_time(1:nodays)
 
      !
      ! Calculate long-term mean of out_var1

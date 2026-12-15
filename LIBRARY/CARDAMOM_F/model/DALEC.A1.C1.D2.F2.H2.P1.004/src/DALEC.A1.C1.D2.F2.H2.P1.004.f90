@@ -60,7 +60,8 @@ module CARBON_MODEL_MOD
            ,nodestatus       &
            ,xbestsplit       &
            ,nodepred         &
-           ,bestvar
+           ,bestvar          &
+		   ,soil_waterfrac_1_m3m3_time
 
   !!!!!!!!!
   ! Parameters
@@ -320,7 +321,8 @@ metabolic_limited_photosynthesis, & ! temperature, leaf area and foliar N limite
                                           daylength_hours, &
                                         daylength_seconds, &
                                       daylength_seconds_1, &
-                                            rainfall_time
+                                            rainfall_time, &
+								soil_waterfrac_1_m3m3_time
   contains
   !
   !--------------------------------------------------------------------
@@ -530,7 +532,8 @@ metabolic_limited_photosynthesis, & ! temperature, leaf area and foliar N limite
     if (.not.allocated(deltat_1)) then
         ! allocate variables dimension which are fixed per site only the once
         allocate(deltat_1(nodays),daylength_hours(nodays),daylength_seconds(nodays), &
-                 daylength_seconds_1(nodays),rainfall_time(nodays),airt_zero_fraction_time(nodays))
+                 daylength_seconds_1(nodays),rainfall_time(nodays),airt_zero_fraction_time(nodays),&
+				 soil_waterfrac_1_m3m3_time(nodays+1))
 
         !
         ! Timing variables which are needed first
@@ -797,6 +800,7 @@ metabolic_limited_photosynthesis, & ! temperature, leaf area and foliar N limite
 
     ! Store soil water content of the surface zone (mm)
     POOLS(1,7) = 1d3 * soil_waterfrac(1) * layer_thickness(1)
+	soil_waterfrac_1_m3m3_time(1) = soil_waterfrac(1)
 
     do n = start, finish
 
@@ -1042,6 +1046,7 @@ metabolic_limited_photosynthesis, & ! temperature, leaf area and foliar N limite
        !!!!!!!!!!
        ! Extract biomass - e.g. deforestation / degradation
        !!!!!!!!!!
+	   soil_waterfrac_1_m3m3_time(n+1) = soil_waterfrac(1)
 
        ! reset values
        harvest_management = 0 ; burnt_area = 0d0

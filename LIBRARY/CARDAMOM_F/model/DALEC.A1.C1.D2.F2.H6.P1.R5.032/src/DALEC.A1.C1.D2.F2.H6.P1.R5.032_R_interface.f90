@@ -209,7 +209,9 @@ subroutine rdalec32(output_dim,MTT_dim,SS_dim &
      out_var1(i,1:nodays,80) = field_capacity_time_L2(1:nodays) ! Field capacity
      out_var1(i,1:nodays,81) = rainfall_in_time(1:nodays) ! Field capacity
 	 out_var1(i,1:nodays,82) = swp_time_2(1:nodays)          ! Soil water potential L2
-	 out_var1(i,1:nodays,83) = DIAGS(1:nodays,16) 
+	 out_var1(i,1:nodays,83) = DIAGS(1:nodays,16)         ! WTD
+	 out_var1(i,1:nodays,84) = DIAGS(1:nodays,17)         ! rh_litter_WTD
+	 out_var1(i,1:nodays,85) = DIAGS(1:nodays,18)         ! rh_som_WTD
 
 	 !
      ! Calculate long-term mean of out_var1
